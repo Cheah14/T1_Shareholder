@@ -1,0 +1,198 @@
+/* T1 bridge (261208.r1): restyles the Bootstrap 4 / AdminLTE classes of the existing pages with the T1 dark tokens
+ * (--bg, --card, --line, --text, --primary ... from t1.css), so the pages do not have to be rewritten one by one.
+ * Load order in _LayoutT1: main.bundle.css, t1.css, t1-bridge.css, then the page <style> of each view.
+ * Page content is scoped with .t1-content; widgets that Bootstrap/select2/flatpickr/SweetAlert2/toastr append to <body> are not scoped.
+ * Anything a page sets with its own <style> and a higher specificity or !important still wins: fix those pages one by one.
+ */
+
+/* ---------- the content area ---------- */
+.t1-content { min-width: 0; padding: 0 max(28px, env(safe-area-inset-right, 0px)) 32px 28px; color: var(--text); }
+@media (max-width: 760px) { .t1-content { padding: 0 16px 24px; } }
+
+.t1-content h1, .t1-content h2, .t1-content h3, .t1-content h4, .t1-content h5, .t1-content h6 { color: var(--text); font-weight: 600; letter-spacing: -.01em; }
+.t1-content a:not(.btn):not(.page-link):not(.dropdown-item):not(.nav-link) { color: var(--accent); }
+.t1-content a:not(.btn):not(.page-link):not(.dropdown-item):not(.nav-link):hover { color: var(--accent-hover); text-decoration: none; }
+.t1-content hr { border-top-color: var(--line); }
+.t1-content .text-muted { color: var(--text-3) !important; }
+.t1-content .text-danger { color: var(--neg) !important; }
+.t1-content .text-success { color: var(--pos) !important; }
+.t1-content .text-warning { color: var(--accent) !important; }
+.t1-content .text-info, .t1-content .text-primary { color: var(--text) !important; }
+.t1-content .bg-white, .t1-content .bg-light { background: var(--card-2) !important; color: var(--text); }
+.t1-content .border, .t1-content .border-top, .t1-content .border-bottom, .t1-content .border-left, .t1-content .border-right { border-color: var(--line-2) !important; }
+.t1-content code { color: var(--accent); background: var(--card-2); }
+
+/* ---------- cards (t1.css has .card; this fills in the Bootstrap / AdminLTE parts) ---------- */
+.t1-content .card { color: var(--text); box-shadow: none; margin-bottom: 20px; }
+.t1-content .card-outline, .t1-content .card.card-primary.card-outline { border-top: 1px solid var(--line); }
+.t1-content .card-header { background: transparent; border-bottom: 1px solid var(--line); padding: 16px 22px; color: var(--text); }
+.t1-content .card-title { font-size: 15px; font-weight: 600; color: var(--text); margin: 0; }
+.t1-content .card-body { padding: 18px 22px; color: var(--text); }
+.t1-content .card-footer { background: transparent; border-top: 1px solid var(--line); padding: 14px 22px; }
+
+/* ---------- forms ---------- */
+.t1-content label { color: var(--text-3); font-size: 12px; font-weight: 600; }
+.t1-content .form-group > label:not(.form-check-label) { letter-spacing: .06em; text-transform: uppercase; font-size: 11px; margin-bottom: 7px; }
+.t1-content .form-control,
+.t1-content .custom-select {
+  height: 40px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line-2);
+  background-color: var(--surface); color: var(--text); font-size: 13.5px; box-shadow: none;
+}
+.t1-content textarea.form-control { height: auto; padding: 10px 13px; }
+.t1-content .form-control::placeholder { color: #5E6672; }
+.t1-content .form-control:hover { border-color: #3C424C; }
+.t1-content .form-control:focus,
+.t1-content .custom-select:focus { background-color: var(--surface); color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: 0; }
+.t1-content .form-control:disabled,
+.t1-content .form-control[readonly] { background-color: var(--card-2); color: var(--text-2); opacity: 1; }
+.t1-content select.form-control option { background: var(--card-2); color: var(--text); }
+.t1-content .input-group-text { background: var(--card-2); border: 1px solid var(--line-2); color: var(--text-2); border-radius: 10px; }
+.t1-content .form-text, .t1-content .help-block { color: var(--text-3); }
+.t1-content .invalid-feedback { color: var(--neg); }
+.t1-content .form-control.is-invalid { border-color: var(--neg); }
+.t1-content input[type="checkbox"], .t1-content input[type="radio"] { accent-color: var(--primary); }
+
+/* ---------- buttons (t1.css also has a .btn: this decides the final look for the Bootstrap button classes) ---------- */
+.t1-content .btn {
+  height: 36px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap;
+  border: 1px solid var(--line-2); background: transparent; color: var(--text); box-shadow: none;
+}
+.t1-content .btn:hover { background: var(--card-2); color: var(--text); }
+.t1-content .btn:focus, .t1-content .btn.focus { box-shadow: 0 0 0 3px var(--accent-soft); outline: 0; }
+.t1-content .btn:disabled, .t1-content .btn.disabled { opacity: .5; pointer-events: none; }
+.t1-content .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.t1-content .btn-lg { height: 44px; padding: 0 20px; font-size: 14px; }
+.t1-content .btn-block { display: flex; width: 100%; }
+.t1-content .btn i { font-size: 15px; }
+
+.t1-content .btn-primary, .t1-content .btn-info { background: var(--primary); border-color: var(--primary); color: #fff; }
+.t1-content .btn-primary:hover, .t1-content .btn-info:hover,
+.t1-content .btn-primary:focus, .t1-content .btn-info:focus { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+.t1-content .btn-success { background: var(--pos); border-color: var(--pos); color: #06150F; }
+.t1-content .btn-success:hover { filter: brightness(1.1); background: var(--pos); color: #06150F; }
+.t1-content .btn-danger { background: var(--neg); border-color: var(--neg); color: #1B0707; }
+.t1-content .btn-danger:hover { filter: brightness(1.08); background: var(--neg); color: #1B0707; }
+.t1-content .btn-warning { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.t1-content .btn-warning:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.t1-content .btn-secondary, .t1-content .btn-default, .t1-content .btn-light { background: transparent; border-color: var(--line-2); color: var(--text); }
+.t1-content .btn-outline-info, .t1-content .btn-outline-primary { border-color: var(--primary); color: var(--primary); }
+.t1-content .btn-outline-info:hover, .t1-content .btn-outline-primary:hover { background: var(--primary-soft); color: var(--primary); }
+.t1-content .btn-outline-success { border-color: var(--pos); color: var(--pos); }
+.t1-content .btn-outline-success:hover { background: var(--pos-soft); color: var(--pos); }
+.t1-content .btn-outline-danger { border-color: var(--neg); color: var(--neg); }
+.t1-content .btn-outline-danger:hover { background: var(--neg-soft); color: var(--neg); }
+.t1-content .btn-outline-secondary { border-color: var(--line-2); color: var(--text-2); }
+.t1-content .close { color: var(--text); text-shadow: none; opacity: .7; }
+.t1-content .close:hover { color: var(--text); opacity: 1; }
+
+/* ---------- tables ---------- */
+.t1-content .table { color: var(--text); margin-bottom: 0; }
+.t1-content .table th, .t1-content .table td { border-top: 0; border-bottom: 1px solid var(--line); vertical-align: middle; padding: 12px; }
+.t1-content .table thead th {
+  border-bottom: 1px solid var(--line); background: var(--card); color: var(--text-3);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+}
+.t1-content .table thead th a { color: var(--text-3); }
+.t1-content .table thead th a:hover { color: var(--text); }
+.t1-content .table-striped tbody tr:nth-of-type(odd) { background: rgba(255, 255, 255, .02); }
+.t1-content .table-hover tbody tr:hover, .t1-content .table tbody tr:hover { background: rgba(255, 255, 255, .035); color: var(--text); }
+.t1-content .table-bordered, .t1-content .table-bordered th, .t1-content .table-bordered td { border: 1px solid var(--line); }
+.t1-content .thead-dark th, .t1-content .thead-light th { background: var(--card); color: var(--text-3); border-color: var(--line); }
+.t1-content .table-responsive { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+
+/* ---------- pagination ---------- */
+.t1-content .pagination { gap: 4px; }
+.t1-content .page-link {
+  min-width: 32px; height: 32px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 8px !important;
+  background: transparent; border: 1px solid var(--line-2); color: var(--text-2); font-size: 12.5px; font-weight: 600; line-height: 1;
+}
+.t1-content .page-link:hover { background: var(--card-2); color: var(--text); border-color: var(--line-2); }
+.t1-content .page-link:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+.t1-content .page-item.active .page-link { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+.t1-content .page-item.disabled .page-link { background: transparent; color: var(--text-3); opacity: .45; }
+
+/* ---------- badges, alerts, lists, tabs, breadcrumb ---------- */
+.t1-content .badge { border-radius: 6px; font-size: 11.5px; font-weight: 600; padding: 4px 8px; }
+.t1-content .badge-success { background: var(--pos-soft); color: var(--pos); }
+.t1-content .badge-danger { background: var(--neg-soft); color: var(--neg); }
+.t1-content .badge-warning { background: var(--accent-soft); color: var(--accent); }
+.t1-content .badge-info, .t1-content .badge-primary { background: var(--primary-soft); color: var(--primary); }
+.t1-content .badge-secondary, .t1-content .badge-light, .t1-content .badge-dark { background: rgba(131, 140, 152, .14); color: var(--text-2); }
+
+.t1-content .alert { background: var(--card-2); border: 1px solid var(--line-2); color: var(--text-2); border-radius: 10px; }
+.t1-content .alert-success { border-left: 3px solid var(--pos); }
+.t1-content .alert-danger { border-left: 3px solid var(--neg); }
+.t1-content .alert-warning { border-left: 3px solid var(--accent); }
+.t1-content .alert-info { border-left: 3px solid var(--primary); }
+
+.t1-content .list-group-item { background: var(--card); border-color: var(--line); color: var(--text); }
+.t1-content .nav-tabs { border-bottom-color: var(--line); }
+.t1-content .nav-tabs .nav-link { color: var(--text-2); border-color: transparent; }
+.t1-content .nav-tabs .nav-link:hover { border-color: transparent; color: var(--text); }
+.t1-content .nav-tabs .nav-link.active { background: var(--card); border-color: var(--line) var(--line) var(--card); color: var(--text); }
+.t1-content .breadcrumb { background: transparent; padding-left: 0; }
+.t1-content .breadcrumb-item, .t1-content .breadcrumb-item a { color: var(--text-3); }
+.t1-content .breadcrumb-item.active { color: var(--text-2); }
+.t1-content .breadcrumb-item + .breadcrumb-item::before { color: var(--text-3); }
+.t1-content .content-header { padding-left: 0; padding-right: 0; }
+
+/* ---------- Bootstrap modal and dropdown (the modal is inside the page; the backdrop is on <body>) ---------- */
+.modal-content { background: var(--card); border: 1px solid var(--line-2); color: var(--text); border-radius: var(--r); }
+.modal-header, .modal-footer { border-color: var(--line); }
+.modal-header .close { color: var(--text); text-shadow: none; }
+.dropdown-menu { background: var(--card-2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.dropdown-item { color: var(--text-2); }
+.dropdown-item:hover, .dropdown-item:focus { background: var(--line); color: var(--text); }
+.dropdown-divider { border-top-color: var(--line); }
+
+/* ---------- vue-multiselect (inside the page) ---------- */
+.t1-content .multiselect__tags { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; min-height: 40px; }
+.t1-content .multiselect__input, .t1-content .multiselect__single { background: transparent; color: var(--text); }
+.t1-content .multiselect__placeholder { color: #5E6672; }
+.t1-content .multiselect__content-wrapper { background: var(--card-2); border: 1px solid var(--line-2); color: var(--text); }
+.t1-content .multiselect__option { color: var(--text-2); }
+.t1-content .multiselect__option--highlight { background: var(--primary); color: #fff; }
+.t1-content .multiselect__tag { background: var(--primary-soft); color: var(--text); }
+
+/* ---------- select2 (the dropdown is appended to <body>) ---------- */
+.t1-content .select2-container--default .select2-selection--single,
+.t1-content .select2-container--default .select2-selection--multiple { background-color: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; min-height: 40px; }
+.t1-content .select2-container--default .select2-selection--single .select2-selection__rendered { color: var(--text); line-height: 28px; }
+.select2-dropdown { background: var(--card-2); border: 1px solid var(--line-2); color: var(--text); }
+.select2-container--default .select2-search--dropdown .select2-search__field { background: var(--surface); border: 1px solid var(--line-2); color: var(--text); }
+.select2-container--default .select2-results__option { color: var(--text-2); }
+.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: var(--primary); color: #fff; }
+.select2-container--default .select2-results__option[aria-selected="true"] { background: var(--line); color: var(--text); }
+
+/* ---------- flatpickr (appended to <body>) ---------- */
+.flatpickr-calendar { background: var(--card-2); border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); color: var(--text); }
+.flatpickr-calendar.arrowTop::before, .flatpickr-calendar.arrowTop::after { border-bottom-color: var(--card-2); }
+.flatpickr-calendar.arrowBottom::before, .flatpickr-calendar.arrowBottom::after { border-top-color: var(--card-2); }
+.flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-current-month input.cur-year,
+span.flatpickr-weekday, .flatpickr-time input, .flatpickr-time .flatpickr-time-separator, .flatpickr-time .flatpickr-am-pm { color: var(--text-2); fill: var(--text-2); background: transparent; }
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month { fill: var(--text-2); color: var(--text-2); }
+.flatpickr-day { color: var(--text); }
+.flatpickr-day:hover, .flatpickr-day:focus { background: var(--line); border-color: var(--line); }
+.flatpickr-day.today { border-color: var(--accent); }
+.flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange { background: var(--primary); border-color: var(--primary); color: #fff; }
+.flatpickr-day.inRange { background: var(--primary-soft); border-color: transparent; box-shadow: -5px 0 0 var(--primary-soft), 5px 0 0 var(--primary-soft); }
+.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay, .flatpickr-day.flatpickr-disabled { color: var(--text-3); }
+.flatpickr-time { border-top-color: var(--line); }
+
+/* ---------- SweetAlert2 (the logout confirmation and the pages) ---------- */
+.swal2-popup { background: var(--card-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r); font-family: var(--font); }
+.swal2-title { color: var(--text); font-size: 18px; font-weight: 600; }
+.swal2-html-container { color: var(--text-2); }
+.swal2-styled.swal2-confirm { background: var(--primary) !important; border-radius: 10px; font-weight: 600; box-shadow: none !important; }
+.swal2-styled.swal2-cancel { background: transparent !important; border: 1px solid var(--line-2) !important; color: var(--text) !important; border-radius: 10px; font-weight: 600; box-shadow: none !important; }
+.swal2-styled:focus { box-shadow: 0 0 0 3px var(--accent-soft) !important; }
+.swal2-validation-message { background: var(--neg-soft); color: var(--neg); }
+.swal2-footer { border-top-color: var(--line); color: var(--text-3); }
+
+/* ---------- toastr ---------- */
+#toast-container > div { border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); opacity: .97; font-family: var(--font); font-size: 13px; }
+
+/* ---------- scrollbars ---------- */
+html { scrollbar-color: var(--line-2) var(--bg); }

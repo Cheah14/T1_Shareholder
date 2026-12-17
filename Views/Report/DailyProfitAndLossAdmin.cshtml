@@ -1,0 +1,336 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberReportModel;
+
+@{
+    ViewData["Title"] = "Report Daily Profit And Loss";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .noborder {
+            border-bottom: none !important;
+        }
+        th#VueTables_th--LoginUsername {
+            border-top: none !important;
+        }
+        .select2-selection__rendered .select2-selection__choice {
+            color: black !important; 
+            background-color: white !important;
+            border: 1px solid blue !important; 
+        }
+        .select2-selection__rendered .select2-selection__choice:hover {
+            background-color: lightgray;
+            color: black; 
+            border: 1px solid darkgray;
+        }
+        .select2-container--default .select2-results {
+            max-height: 200px;  
+        }
+        .select2-container--default .select2-selection--single {
+            min-height: 33.2px; 
+            padding: 5px; 
+            border: 1px solid #ced4da; 
+            background-color: white; 
+        }
+        .select2-container {
+            width: 100% !important;  
+        }
+
+        .select2-selection__rendered {
+            width: 100% !important; 
+        }
+        .bar-container {
+            position: relative;
+            width: 120px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        .bar-center {
+            position: absolute;
+            left: 50%;
+            top: -4px;
+            width: 2px;
+            height: 14px;
+            background: red;
+        }
+
+        .bar-indicator {
+            position: absolute;
+            top: -2px;
+            width: 10px;
+            height: 10px;
+            background: #007bff;
+            border-radius: 50%;
+            transform: translateX(-50%);
+        }
+        .range-wrapper {
+            width: 100px; /* fixed width for the scrollbar */
+            overflow: hidden;
+        }
+
+        .range-wrapper input[type="range"] {
+            width: 100%; /* fill the container without expanding the column */
+            box-sizing: border-box;
+        }
+
+        .text-red { color: red; }
+        .text-green { color: green; }
+        .text-primary { color: blue; } /* optional, just to distinguish 100% */
+
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Daily_Profit_And_Loss_Admin")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Daily_Profit_And_Loss")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-12 col-md-6">
+                <div class="row align-items-center">
+                    <div class="col-sm-12 col-md-6">
+                        <label for="ToDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("Filter__Date") :
+                        </label>
+                        <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+                    </div>
+                    <input type="hidden" name="BaseCurrency" ref="baseCurrency" value="@ViewBag.BaseCurrency">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+        <div class="row mt-3">
+             <div class="col-3">
+               <canvas id="stakePieChart" height="30"></canvas>
+            </div>
+            <div class="col-9">
+                <canvas id="profitLossChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <div class="row mt-3 table-container">
+            <div class="col-12 table-responsive firstcolumn">
+                <input id="headings" type="hidden" value='{ "GCategoryId": "@SharedLocalizer.GetLocalizedHtmlString("GCategoryId")", 
+                                                            "Name": "@SharedLocalizer.GetLocalizedHtmlString("Name1")",
+                                                            "TotalStake": "@SharedLocalizer.GetLocalizedHtmlString("Sales")",
+                                                            "TotalValid": "@SharedLocalizer.GetLocalizedHtmlString("TotalValid")",
+                                                            "TotalPayout": "@SharedLocalizer.GetLocalizedHtmlString("Payout")",
+                                                            "Gross": "@SharedLocalizer.GetLocalizedHtmlString("Gross")",
+                                                            "TotalExpenses": "@SharedLocalizer.GetLocalizedHtmlString("Expenses")",
+                                                            "Net": "@SharedLocalizer.GetLocalizedHtmlString("Net")",
+                                                            "UrlLogo": "@SharedLocalizer.GetLocalizedHtmlString("UrlLogo")",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")",
+                                                            "Action2": "@SharedLocalizer.GetLocalizedHtmlString("Adjust_Percentage")"                                                   
+                                                            }'>
+                <v-server-table :columns="comColumns(true, ['GCategoryId', 'TotalValid', 'Action2', 'Actions', 'UrlLogo'])" :options="options" ref="datatable">
+                    <template slot="TotalStake" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                                <div>{{ formatMoney(row.TotalStake) }}</div>
+                            </div>
+                        </div>
+                    </template>
+                    <template slot="TotalPayout" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                            <div class="payout-original">
+                                {{ formatMoney(row.TotalPayout) }}
+                            </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template slot="Name" slot-scope="{ row }">
+                        <img :src="row.UrlLogo" alt="Logo" style="height: 24px; width: auto; margin-left: 5px;" />
+                        <span>{{ row.Name }}</span>  
+                    </template>
+                    <template slot="Gross" slot-scope="{ row }">
+                        <span>{{ formatMoney(row.Gross) }}</span><br />
+                    </template>
+                    <template slot="TotalExpenses" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                                <div>{{ formatMoney(row.TotalExpenses) }}</div>
+                            </div>
+                        </div>
+                        </div>
+                    </template>
+                    <template slot="Net" slot-scope="{ row }">
+                        <span>{{ formatMoney(row.Net) }}</span>
+                    </template>
+                    <template slot="appendBody">
+                        <tr class="font-weight-bold bg-light">
+                        <td>@SharedLocalizer.GetLocalizedHtmlString("Total")</td>
+                        <td id="sumTotalStake">{{ formatMoney(sumTotalStake) }}
+                        </td>
+                        <td id="sumTotalPayout">
+                            {{ formatMoney(sumTotalPayout) }}
+                        </td>
+                        <td id="sumGross">
+                            {{ formatMoney(sumGross) }}
+                        </td>
+                        <td id="sumTotalExpenses">{{ formatMoney(sumTotalExpenses) }}
+                        </td>
+                        <td id="sumNet">
+                            {{ formatMoney(sumNet) }}
+                        </td>
+                    </tr>
+                    </template>
+                </v-server-table>
+                @* <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div> *@
+            </div>
+            
+        </div>
+        
+        <div class="row mt-4 table-container">
+            <div class="col-12 table-responsive">
+                <h5>@SharedLocalizer.GetLocalizedHtmlString("Downline")</h5>
+                <table class="table table-bordered table-striped">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Username")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Agent_PT")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Sales")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Payout")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Gross")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Expenses")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Net")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Income")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Action")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="row in downlines" :key="row.MemberId">
+                            <!-- MAIN ROW -->
+                            <tr>
+                                <td>{{ row.LoginUsername }}</td>
+                                <td>{{ (Number(row.Agent_PT) || 0) * 100 }}%</td>
+                                <td>{{ formatMoney(row.StakeAmount) }}</td>
+                                <td>{{ formatMoney(row.PayoutAmount) }}</td>
+                                <td>{{ formatMoney(row.Gross) }}</td>
+                                <td>{{ formatMoney(row.ExpensesAmount) }}</td>
+                                <td>{{ formatMoney(row.Net) }}</td>
+                                <td>{{ formatMoney(row.PT_Amount) }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary"
+                                            v-on:click="toggleDetails(row.MemberId)"><i class="fa fa-search"></i>&nbsp;
+                                        {{ expandedMembers.has(row.MemberId) ? 'Hide' : 'Details' }}
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- EXPANDED ROW -->
+                            <tr v-if="expandedMembers.has(row.MemberId)">
+                                <td colspan="10" class="bg-light">
+                                    <table class="table table-sm table-bordered mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Username")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("GameCategory")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Sales")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Payout")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Gross")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Expenses")</th>
+                                                <th>@SharedLocalizer.GetLocalizedHtmlString("Net")</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="item in memberDetails[row.MemberId]" :key="item.Id">
+                                                <td>{{ item.loginUsername }}</td>
+                                                <td>{{ item.categoryName }}</td>
+                                                <td>{{ formatMoney(item.stake) }}</td>
+                                                <td>{{ formatMoney(item.payout) }}</td>
+                                                <td>{{ formatMoney(item.gross) }}</td>
+                                                <td>{{ formatMoney(item.expenses) }}</td>
+                                                <td>{{ formatMoney(item.net) }}</td>
+                                            </tr>
+                                            <tr v-if="!memberDetails[row.MemberId]?.length">
+                                                <td colspan="7" class="text-center">No details found</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        </template>
+
+                        <tr v-if="downlines.length === 0">
+                            <td colspan="10" class="text-center">No downline data found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+    </div>
+</div>
+
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script>
+        var BaseCurrency = '@ViewBag.BaseCurrency';
+        var BaseCurrencyName = '@ViewBag.BaseCurrencyName';
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/dist/dailyProfitLossAdmin.bundle.js"></script>
+
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+    
+
+
+
+
+
+    
+  
+
+}
+
+

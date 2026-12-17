@@ -1,0 +1,229 @@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@model netcore6Project.Models.AgentAdjustmentCreditModel;
+
+@{
+    ViewData["Title"] = "Agent Leaderboard";
+}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+@section Stylesheets
+{ 
+    <style>
+        .selectable-button.selected {
+            background-color: #007bff;
+            color: white;
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Agent_Leaderboard")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "/AgentAdjustmentCreditTReport", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Agent_Leaderboard")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+        <div class="card card-primary card-outline">
+            <div class="card-body">
+                <form method="get" asp-action="Index">
+                <div class="row">
+                    <div class="form-group col-12 col-md-6">
+                        <div class="row align-items-center">
+                            <div class="form-group col-12 col-md-6">
+                                <label>@SharedLocalizer.GetLocalizedHtmlString("Date_From"):</label>
+                                <input type="text" name="fromDate" id="fromDate" class="form-control"
+                                    value="@(Model.SearchFromDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                            </div>
+                            <div class="form-group col-12 col-md-6">
+                                <label>@SharedLocalizer.GetLocalizedHtmlString("Date_To"):</label>
+                                <input type="text" name="toDate" id="toDate" class="form-control"
+                                    value="@(Model.SearchToDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                            </div>
+                        </div>
+                        @* <div class="mt-2">
+                            <label>@SharedLocalizer.GetLocalizedHtmlString("Period") :</label>
+                            <a href="#" onclick="dateChange('0'); return false;">@SharedLocalizer.GetLocalizedHtmlString("Today")</a> |
+                            <a href="#" onclick="dateChange('-1'); return false;">@SharedLocalizer.GetLocalizedHtmlString("Yesterday")</a> |
+                            <a href="#" onclick="dateChange('7'); return false;">@SharedLocalizer.GetLocalizedHtmlString("This_Week")</a> |
+                            <a href="#" onclick="dateChange('-7'); return false;">@SharedLocalizer.GetLocalizedHtmlString("Last_Week")</a> |
+                            <a href="#" onclick="dateChange('30'); return false;">@SharedLocalizer.GetLocalizedHtmlString("This_Month")</a> |
+                            <a href="#" onclick="dateChange('-30'); return false;">@SharedLocalizer.GetLocalizedHtmlString("Last_Month")</a>
+                        </div> *@
+                    </div>
+                </div>
+                <div class="row" style="justify-content: center; gap: 5px; padding-top: 10px;">
+                    <div class="col-12 text-right">
+                        <button type="submit" class="mb-1 col-sm-3 col-lg-2 btn btn-info">
+                            <i class="fa fa-search"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")
+                        </button>
+                        <button type="button" class="mb-1 col-sm-3 col-lg-2 btn btn-outline-info" 
+                                onclick="window.location.href='@Url.Action("Index","AgentAdjustmentCreditReport")'">
+                            <i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        <div class="table-responsive">
+        <table class="table table-striped mt-3 w-100" style="table-layout:auto;">
+        <thead>
+            <tr>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("Seq1")</th>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("DateTime")</th>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr")</th>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("Description")</th>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("Amount")</th>
+                <th>@SharedLocalizer.GetLocalizedHtmlString("Ref_No")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                int seq = 1;
+            }
+
+            @if (Model.agentAdjustmentCreditListModel != null && Model.agentAdjustmentCreditListModel.Any())
+            {
+                foreach (var credit in Model.agentAdjustmentCreditListModel)
+                {
+                    <tr>
+                        <td>@seq</td>
+                        <td>@credit.DateCreate?.ToString(netcore6Project.Config.Define.DateFormat.DATETIME)</td>
+                        <td>@credit.TransTypeDescr</td>
+                        <td>@credit.Description</td>
+                        <td>@(credit.Amount?.ToString(netcore6Project.Config.Define.DateFormat.MONEY) ?? "0.00")</td>
+                        <td>@credit.TransId</td>
+                    </tr>
+                    seq++;
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9" class="text-center">No matching records</td>
+                </tr>
+            }
+        </tbody>
+        </table>
+    </div>
+
+    </div>  
+</div>
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :isLoading="isLoading"
+>
+</dialog2>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+    
+    <script>
+        var memberIdFromController = '@ViewBag.MemberId';
+    </script>
+    
+    <script src="~/dist/agentLeaderboard.bundle.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+    
+    <script>
+        function toogle_MoreFilter2 () {
+            var container = document.getElementById('more-container2'),
+                ele_icon = document.getElementById('icon-toogle-more2');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+    <script>
+        flatpickr("#fromDate", {
+            dateFormat: "Y-m-d",
+            defaultDate: document.getElementById("fromDate").value || new Date()
+        });
+
+        flatpickr("#toDate", {
+            dateFormat: "Y-m-d",
+            defaultDate: document.getElementById("toDate").value || new Date()
+        });
+    </script>
+    <script>
+        function formatDate(date) {
+            // yyyy-MM-dd
+            let month = (date.getMonth() + 1).toString().padStart(2, '0');
+            let day   = date.getDate().toString().padStart(2, '0');
+            return `${date.getFullYear()}-${month}-${day}`;
+        }
+
+        function dateChange(value) {
+            const fromInput = document.getElementById('fromDate');
+            const toInput   = document.getElementById('toDate');
+
+            const today = new Date();
+            let fromDate, toDate;
+
+            switch (value) {
+                case '0': // Today
+                    fromDate = new Date(today);
+                    toDate   = new Date(today);
+                    break;
+                case '-1': // Yesterday
+                    fromDate = new Date(today);
+                    fromDate.setDate(fromDate.getDate() - 1);
+                    toDate = new Date(fromDate);
+                    break;
+                case '7': // This Week (Mon-Sun)
+                    fromDate = new Date(today);
+                    const dayOfWeek = today.getDay(); // 0=Sun,1=Mon,...
+                    const diff = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek); // Monday
+                    fromDate.setDate(today.getDate() + diff);
+                    toDate = new Date(fromDate);
+                    toDate.setDate(fromDate.getDate() + 6);
+                    break;
+                case '-7': // Last Week
+                    fromDate = new Date(today);
+                    const dayOfWeekLast = today.getDay();
+                    const diffLast = (dayOfWeekLast === 0 ? -13 : -6 - dayOfWeekLast); 
+                    fromDate.setDate(today.getDate() + diffLast);
+                    toDate = new Date(fromDate);
+                    toDate.setDate(fromDate.getDate() + 6);
+                    break;
+                case '30': // This Month
+                    fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    toDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    break;
+                case '-30': // Last Month
+                    fromDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                    toDate   = new Date(today.getFullYear(), today.getMonth(), 0);
+                    break;
+                default:
+                    alert('Invalid date selection');
+                    return;
+            }
+
+            fromInput.value = formatDate(fromDate);
+            toInput.value   = formatDate(toDate);
+        }
+    </script>
+}

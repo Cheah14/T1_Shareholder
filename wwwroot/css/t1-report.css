@@ -1,0 +1,93 @@
+/* T1 Profit and Loss page (Views/Report/AgentDailyProfitRangeReport.cshtml). 261208.r7
+ * Taken from the designer's Profit and Loss page (its inline <style>). Load t1.css, t1-bridge.css and t1-list.css before this file.
+ * Additions at the end: negative net profit, loading spinner, spacing inside the page stack. */
+/* Layout: period toolbar, a "where sales went" hero, category table beside the sales mix donut, downline accordion. */
+.tb{padding:14px 18px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.tb .field{width:170px}
+.tb .grow{flex:1}
+.tb .seg{align-self:flex-end}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.hero .net{padding:24px 26px;display:flex;flex-direction:column;gap:18px}
+.net .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.net .big b{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:-.04em;line-height:1;color:var(--pos)}
+.net .big .pill{color:var(--pos);background:var(--pos-soft);border-color:transparent}
+.net p{font-size:12.5px;color:var(--text-3);max-width:520px;line-height:1.55}
+.flow{display:flex;flex-direction:column;gap:12px}
+.flow .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);gap:2px}
+.flow .bar span{display:block;height:100%;transform-origin:left;animation:grow .9s var(--ease) both}
+.flow .bar .p{background:var(--accent)}
+.flow .bar .e{background:var(--neg)}
+.flow .bar .n{background:var(--pos)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.flow .zoom{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--text-3)}
+.flow .zoom .bar{flex:1;height:8px}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.legend div{background:var(--card-2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.legend .k{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.legend .k i{width:8px;height:8px;border-radius:2px;flex:none}
+.legend b{font-family:var(--mono);font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend small{font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
+.hero .side{border-left:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}
+.hero .side>div{padding:22px 22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.hero .side>div:nth-child(odd){border-right:1px solid var(--line)}
+.hero .side>div:nth-last-child(-n+2){border-bottom:0}
+.side .v{font-family:var(--mono);font-size:22px;font-weight:500;letter-spacing:-.02em}
+.side .s{font-size:12px;color:var(--text-3)}
+.side .v.neg{color:var(--neg)}
+/* side stats follow the hero colours: payout gold, expenses coral; sales and gross get their own calm tones */
+.side .v.sales{color:#7FB2F0}
+.side .v.payout{color:var(--accent)}
+.side .v.gross{color:#A8DCC8}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.cat-ic{width:30px;height:30px;border-radius:8px;background:var(--card-2);display:grid;place-items:center;font-size:15px;color:var(--text-2);flex:none}
+.cat{display:flex;align-items:center;gap:10px;font-weight:500}
+.tbl tr.tot td{background:var(--card-2);font-weight:600}
+.tbl tr.exp .cat-ic{color:var(--neg)}
+.tbl .pos{color:var(--pos)}
+.mix .c-bd{display:flex;flex-direction:column;gap:18px}
+.donut{display:flex;align-items:center;gap:18px}
+.donut svg{width:132px;height:132px;flex:none;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:16}
+.donut .arc{transition:stroke-width .2s,opacity .2s;cursor:pointer}
+.donut .ctr{position:relative}
+.donut .ctr .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.donut .ctr .in b{font-family:var(--mono);font-size:17px;font-weight:500}
+.donut .ctr .in small{font-size:10.5px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase}
+.dl{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.dl button{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 8px;border-radius:7px;text-align:left;color:var(--text-2);transition:background .18s,color .18s}
+.dl button:hover,.dl button.hl{background:var(--card-2);color:var(--text)}
+.dl i.sw{width:8px;height:8px;border-radius:2px;flex:none}
+.dl span{flex:1;min-width:0}
+.dl b{font-family:var(--mono);font-weight:500;font-size:12px}
+.dwn .c-hd{padding-bottom:18px;cursor:pointer}
+.dwn .c-hd .car{margin-left:auto;transition:transform .3s var(--ease);color:var(--text-3)}
+.dwn .c-hd.x-open .car{transform:rotate(180deg)}
+.dwn .inner{border-top:1px solid var(--line)}
+
+@media (max-width:1240px){.grid2{grid-template-columns:minmax(0,1fr)}.mix .donut{max-width:460px}}
+@media (max-width:1100px){.hero{grid-template-columns:minmax(0,1fr)}.hero .side{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:760px){.tb{padding:14px}.tb .field{width:calc(50% - 6px)}.tb .seg{width:100%}.tb .seg button{flex:1;justify-content:center;padding:0 6px}.tb .btn{flex:1}.tb .grow{display:none}
+  .hero .net{padding:20px 18px}.net .big b{font-size:34px}.legend{grid-template-columns:minmax(0,1fr)}.legend div{flex-direction:row;align-items:center;justify-content:space-between}.legend div b{margin-left:auto}.legend div small{min-width:56px;text-align:right}.legend b{font-size:14px}
+  .hero .side>div{padding:16px}.side .v{font-size:17px}
+  #catT th:nth-child(3),#catT td:nth-child(3){display:none}
+  .dwn .tbl th:nth-child(2),.dwn .tbl td:nth-child(2),.dwn .tbl th:nth-child(6),.dwn .tbl td:nth-child(6){display:none}
+  .tbl th:first-child,.tbl td:first-child{padding-left:16px}.tbl th:last-child,.tbl td:last-child{padding-right:16px}}
+
+/* ---- 261208.r7: additions for the MVC page ---- */
+.t1-content .t1-stack .card { margin-bottom: 0; }
+.net .big b.neg { color: var(--neg); }
+.net .big .pill.neg { color: var(--neg); background: var(--neg-soft); }
+.tb .with-ico .input { font-family: var(--mono); font-size: 13px; }
+.tb .btn { height: 40px; }
+@keyframes t1spin { to { transform: rotate(360deg); } }
+.spin { display: inline-block; animation: t1spin .9s linear infinite; }
+.tbl td .lnk { font-family: inherit; font-weight: 600; padding: 0; background: none; color: var(--accent); }
+.tbl td .lnk:hover { background: none; text-decoration: underline; }
+.tbl tr.sub-row > td { padding: 0; background: var(--bg); }
+.tbl tr.sub-row .tbl th, .tbl tr.sub-row .tbl td { padding-left: 16px; }
+.dwn .tbl-wrap { margin-top: 0; }
+
+/* ---- 261208.r7: the period bar. The designer's .tb is the flex row; here the form is the row. ---- */
+.tb { display: block; }
+.tb .tb-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; width: 100%; margin: 0; }
+@media (max-width: 760px) { .tb .tb-form .field { width: calc(50% - 6px); } .tb .tb-form .seg { width: 100%; } .tb .tb-form .seg button { flex: 1; justify-content: center; } .tb .tb-form .btn { flex: 1; } .tb .tb-form .grow { display: none; } }

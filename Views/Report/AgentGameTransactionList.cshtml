@@ -1,0 +1,242 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.GameTransactionListModel;
+
+@{
+    ViewData["Title"] = "Game Transaction List";    
+}
+
+@section Stylesheets
+{ 
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Game_Transaction_List")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Game_Transaction_List")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row" style="white-space: nowrap;">
+            <div class="form-group col-6 col-md-3">
+                <label for="LoginUsername">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                <input type="text" ref="username" name="LoginUsername" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Username")' value="" class="form-control" />
+                <input type="hidden" name="LoginUsername" value="LoginUsername" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="TransType">@SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr") :</label>
+                <select ref="transType" id="transType" class="form-control">
+                    <option value="">-</option>                  
+                    @foreach(var item in Model.transTypeModel)
+                        {
+                            <option value="@item.TransType">@SharedLocalizer.GetLocalizedHtmlString(item.Descr)</option>
+                        }
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="CurrencyName">@SharedLocalizer.GetLocalizedHtmlString("Currency_Name") :</label>
+                <select ref="currencyName" id="currencyName" class="form-control">
+                    <option value="">-</option>                  
+                    @foreach(var item in Model.currencyModel)
+                        {
+                            <option value="@item.Name">@SharedLocalizer.GetLocalizedHtmlString(item.Name)</option>
+                        }
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Status">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                <select ref="status" class="form-control">
+                    <option value="">-</option>
+                    <option value="A">@SharedLocalizer.GetLocalizedHtmlString("Posted")</option>
+                    <option value="X">@SharedLocalizer.GetLocalizedHtmlString("Voided")</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group col-12 col-md-6" style="white-space: nowrap;">
+                <div class="row align-items-center">
+                    <div class="col-sm-12 col-md-6">
+                        <label for="FromDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("DateAction_Begin") :
+                        </label>
+                        <date-picker-from-date ref="datepickerfromdate"></date-picker-from-date>
+                    </div>
+                    <div class="col-sm-12 col-md-6">
+                        <label for="ToDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("DateAction_End") :
+                        </label>
+                        <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+                    </div>
+                </div>
+                <div class="mt-2" style="white-space: normal;">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Period") :</label>
+                    <a href="#" v-on:click.prevent="dateChange('0')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Today")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-1')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Yesterday")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('7')">
+                        @SharedLocalizer.GetLocalizedHtmlString("This_Week")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-7')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Last_Week")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('30')">
+                        @SharedLocalizer.GetLocalizedHtmlString("This_Month")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-30')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Last_Month")
+                    </a>
+                </div>
+            </div>
+
+            @* <div class="form-group col-3">
+                <label for="dateRangeSelect">@SharedLocalizer.GetLocalizedHtmlString("Select_Date_Range")</label>
+                <select ref="dateRangeSelect" id="dateRangeSelect" class="form-control" v-on:change="dateChange($event.target.value)">
+                    <option value="">@SharedLocalizer.GetLocalizedHtmlString("Select_Range")</option>
+                    <option value="0">@SharedLocalizer.GetLocalizedHtmlString("Today")</option>
+                    <option value="-1">@SharedLocalizer.GetLocalizedHtmlString("Yesterday")</option>
+                    <option value="7">@SharedLocalizer.GetLocalizedHtmlString("This_Week")</option>
+                    <option value="-7">@SharedLocalizer.GetLocalizedHtmlString("Last_Week")</option>
+                    <option value="30">@SharedLocalizer.GetLocalizedHtmlString("This_Month")</option>
+                    <option value="-30">@SharedLocalizer.GetLocalizedHtmlString("Last_Month")</option>
+                </select>
+            </div>
+            <div class="form-group col-3">
+                <label for="FromDate1">@SharedLocalizer.GetLocalizedHtmlString("DateAction_Begin") :</label>
+                <date-picker-from-date ref="datepickerfromdate" ></date-picker-from-date>
+            </div>
+            <div class="form-group col-3">
+                <label for="ToDate1">@SharedLocalizer.GetLocalizedHtmlString("DateAction_End") :</label>
+                <date-picker-to-date ref="datepickertodate" ></date-picker-to-date>
+            </div>  *@
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "WPTransId": "@SharedLocalizer.GetLocalizedHtmlString("WPTransId")",
+                                                            "MemberId": "@SharedLocalizer.GetLocalizedHtmlString("MemberId")",
+                                                            "LoginUsername": "@SharedLocalizer.GetLocalizedHtmlString("Username")",
+                                                            "DateAction": "@SharedLocalizer.GetLocalizedHtmlString("DateAction")",
+                                                            "TransTypeDescr": "@SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr")", 
+                                                            "CurrencyName": "@SharedLocalizer.GetLocalizedHtmlString("CurrencyName")",
+                                                            "CurrencyDescr": "@SharedLocalizer.GetLocalizedHtmlString("CurrencyDescr")",
+                                                            "BetAmount": "@SharedLocalizer.GetLocalizedHtmlString("BetAmount")",
+                                                            "PayoutAmount": "@SharedLocalizer.GetLocalizedHtmlString("PayoutAmount")",
+                                                            "AdjustmentAmount": "@SharedLocalizer.GetLocalizedHtmlString("AdjustmentAmount")",
+                                                            "JackpotAmount": "@SharedLocalizer.GetLocalizedHtmlString("JackpotAmount")",
+                                                            "NetAmount": "@SharedLocalizer.GetLocalizedHtmlString("NetAmount")",
+                                                            "Status": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "StatusDescr": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "Descr": "@SharedLocalizer.GetLocalizedHtmlString("Description")"
+                                                            }'>
+                
+                <v-server-table :columns="comColumns(true, ['WPTransId', 'MemberId', 'CurrencyName', 'Status'])" :options="options" ref="datatable">
+                    <template slot="Status" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor(row.StatusDescr) }" v-if="row.Status === 'A'">@SharedLocalizer.GetLocalizedHtmlString("Posted")</span>
+                        <span :style="{ color: getStatusColor(row.StatusDescr) }" v-else-if="row.Status === 'X'">@SharedLocalizer.GetLocalizedHtmlString("Voided")</span>
+                    </template>
+                    <template slot="LoginUsername" slot-scope="{ row }">
+                        <span>{{ row.LoginUsername }}</span>
+                        @* <a href="#" v-text="row.LoginUsername" v-on:click="userDetail(row.MemberId)"></a> *@
+                    </template>
+                    <template slot="BetAmount" slot-scope="{ row }">
+                        <div>{{ removeBetAmount(row.BetAmount) }} {{(row.CurrencyName)}}</div>
+                    </template>
+                    <template slot="PayoutAmount" slot-scope="{ row }">
+                        <div>{{ removePayoutAmount(row.PayoutAmount) }} {{(row.CurrencyName)}}</div>
+                    </template>
+                    <template slot="AdjustmentAmount" slot-scope="{ row }">
+                        <div>{{ removeAdjustmentAmount(row.AdjustmentAmount) }} {{(row.CurrencyName)}}</div>
+                    </template>
+                    <template slot="JackpotAmount" slot-scope="{ row }">
+                        <div>{{ removeJackpotAmount(row.JackpotAmount) }} {{(row.CurrencyName)}}</div>
+                    </template>
+                    <template slot="NetAmount" slot-scope="{ row }">
+                        <div>{{ removeNetAmount(row.NetAmount) }} {{(row.CurrencyName)}}</div>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :isLoading="isLoading"
+            currency='@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")'
+            nocurrency='@SharedLocalizer.GetLocalizedHtmlString("No_Currency")'
+            username='@SharedLocalizer.GetLocalizedHtmlString("Username")'
+            referralcode='@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")'
+            registerip='@SharedLocalizer.GetLocalizedHtmlString("Register_IP")'
+            recentactiveip='@SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP")'
+            registerlocation='@SharedLocalizer.GetLocalizedHtmlString("Register_Location")'
+            fullname='@SharedLocalizer.GetLocalizedHtmlString("Full_Name")'
+            membergroup='@SharedLocalizer.GetLocalizedHtmlString("Member_Group")'
+            memberrank='@SharedLocalizer.GetLocalizedHtmlString("Member_Rank")'
+            referralrank='@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank")'
+            emailaddress='@SharedLocalizer.GetLocalizedHtmlString("Email_Address")'
+            mobilenumber='@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number")'
+            allowlogin='@SharedLocalizer.GetLocalizedHtmlString("Allow_Login")'
+            enable='@SharedLocalizer.GetLocalizedHtmlString("Enable")'
+            disable='@SharedLocalizer.GetLocalizedHtmlString("Disable")'
+            allowplaygame='@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game")'
+            allowreferral='@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral")'
+            status='@SharedLocalizer.GetLocalizedHtmlString("Status")'
+            active='@SharedLocalizer.GetLocalizedHtmlString("Active")'
+            inactive='@SharedLocalizer.GetLocalizedHtmlString("Inactive")'
+            registerdate='@SharedLocalizer.GetLocalizedHtmlString("Register_Date")'
+            lastlogindate='@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date")'
+            uplinename='@SharedLocalizer.GetLocalizedHtmlString("Upline_Name")'
+            remark='@SharedLocalizer.GetLocalizedHtmlString("Remark")'
+            memberid='@SharedLocalizer.GetLocalizedHtmlString("Member_ID")'
+            accountnumber='@SharedLocalizer.GetLocalizedHtmlString("Account_Number")'
+            accountname='@SharedLocalizer.GetLocalizedHtmlString("Account_Name")'
+            lasttransactiondate='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date")'
+            lasttransactionamount='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount")'
+            bankname='@SharedLocalizer.GetLocalizedHtmlString("Bank_Name")'
+            bankdescription='@SharedLocalizer.GetLocalizedHtmlString("Bank_Description")'
+            walletmode='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode")'
+            walletmodename='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Name")'
+            walletmodedescription='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Description")'
+            norecord='@SharedLocalizer.GetLocalizedHtmlString("No_Record")'
+>
+</dialog2>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+    <script>
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    
+    <script src="~/dist/agentGameTransactionList.bundle.js"></script>
+}
+
+
+

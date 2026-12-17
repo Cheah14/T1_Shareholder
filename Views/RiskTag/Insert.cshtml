@@ -1,0 +1,261 @@
+@model netcore6Project.Models.RiskTagMainModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    ViewData["Title"] = "Insert Risk Tag";  
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+    </style>
+} 
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_RiskTagInsert")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Setting")", "url": "/RiskTag", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("RiskTag")", "url": "/RiskTag/Index", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Insert")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<form asp-action="Insert" method="POST" enctype="multipart/form-data">
+    <div class="card card-primary card-outline edit-member-page">
+        <div class="card-header">
+            <div class="col-12 text-right">
+                @* <a :href="'/RiskTag/Index/'"><button type="button" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a> *@
+                <a id="btnBack" href="#">
+                    <button type="button" class="btn btn-default">
+                        <i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")
+                    </button>
+                </a>
+                <button class="btn btn-success" type="submit"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+            @* Left panel *@
+                <div class="col-sm-12 col-md-6">
+                    <div class="col-12 form-group">
+                        <label for="RiskTag" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_RiskTag") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="text" class="form-control" name="RiskTag" maxlength="1" id="RiskTag" value="@Model.RiskTag" required>
+                            </div>
+                            <input type="hidden" name="RiskTag" value="@Model.RiskTag">
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Name" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_Name") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="text" class="form-control" name="Name" maxlength="50" id="Name" value="@Model.Name" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Description" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Description") :</label>
+                        <div class="col-8">
+                            <textarea type="text" name="Descr" id="Descr" class="form-control" maxlength="255" value="@Model.Descr" placeholder="@Model.Descr" rows="3" style="resize:none" required>@Model.Descr</textarea>
+                        </div>
+                    </div>  
+                    <div class="col-12 form-group">
+                        <label for="ColorHex" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_Color") :
+                        </label>
+                        <div class="col-8 d-flex align-items-center gap-2">
+                            <input type="color" id="ColorPicker" value="@Model.ColorHex" class="form-control form-control-color" style="width:70px;" />
+                            <input type="text" class="form-control" name="ColorHex" id="ColorHex" value="@Model.ColorHex" readonly style="width:120px;" />
+                        </div>
+                    </div>
+                </div>
+                @* END left panel *@
+
+                @* Right panel *@
+                <div class="col-sm-12 col-md-6">
+                    <div class="col-12 form-group">
+                        <label for="IsDenySignup1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenySignup") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenySignup" name="IsDenySignupI" data-referral="@Model.IsDenySignup" @(Model.IsDenySignup ? "checked" : "") value="1" data-hidden-id="IsDenySignupInput">
+                                <label class="custom-control-label" for="IsDenySignup">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenySignupInput" name="IsDenySignupI" value='@(Model.IsDenySignup ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenySignin1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenySignin") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenySignin" name="IsDenySigninI" data-referral="@Model.IsDenySignin" @(Model.IsDenySignin ? "checked" : "") value="1" data-hidden-id="IsDenySigninInput">
+                                <label class="custom-control-label" for="IsDenySignin">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenySigninInput" name="IsDenySigninI" value='@(Model.IsDenySignin ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenyDeposit1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenyDeposit") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenyDeposit" name="IsDenyDepositI" data-referral="@Model.IsDenyDeposit" @(Model.IsDenyDeposit ? "checked" : "") value="1" data-hidden-id="IsDenyDepositInput">
+                                <label class="custom-control-label" for="IsDenyDeposit">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenyDepositInput" name="IsDenyDepositI" value='@(Model.IsDenyDeposit ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenyWithdraw1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenyWithdraw") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenyWithdraw" name="IsDenyWithdrawI" data-referral="@Model.IsDenyWithdraw" @(Model.IsDenyWithdraw ? "checked" : "") value="1" data-hidden-id="IsDenyWithdrawInput">
+                                <label class="custom-control-label" for="IsDenyWithdraw">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenyWithdrawInput" name="IsDenyWithdrawI" value='@(Model.IsDenyWithdraw ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenyTransfer1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenyTransfer") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenyTransfer" name="IsDenyTransferI" data-referral="@Model.IsDenyTransfer" @(Model.IsDenyTransfer ? "checked" : "") value="1" data-hidden-id="IsDenyTransferInput">
+                                <label class="custom-control-label" for="IsDenyTransfer">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenyTransferInput" name="IsDenyTransferI" value='@(Model.IsDenyTransfer ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenyConvert1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenyConvert") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenyConvert" name="IsDenyConvertI" data-referral="@Model.IsDenyConvert" @(Model.IsDenyConvert ? "checked" : "") value="1" data-hidden-id="IsDenyConvertInput">
+                                <label class="custom-control-label" for="IsDenyConvert">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenyConvertInput" name="IsDenyConvertI" value='@(Model.IsDenyConvert ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="IsDenyGame1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("RiskTag_lbl_IsDenyGame") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsDenyGame" name="IsDenyGameI" data-referral="@Model.IsDenyGame" @(Model.IsDenyGame ? "checked" : "") value="1" data-hidden-id="IsDenyGameInput">
+                                <label class="custom-control-label" for="IsDenyGame">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsDenyGameInput" name="IsDenyGameI" value='@(Model.IsDenyGame ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="col-12 form-group">
+                        <label for="Priority" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("Priority") :
+                        </label>
+                        <div class="col-8">
+                            <input type="number" class="form-control" name="Priority" id="Priority"
+                                value="@Model.Priority" required>
+                        </div>
+                    </div>
+
+                    <!-- Active Status Toggle -->
+                    <div class="col-12 form-group">
+                        <label for="IsActive1" class="col-4">
+                            @SharedLocalizer.GetLocalizedHtmlString("Status") :
+                        </label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input toggle-switch" id="IsActive" name="IsActiveI" data-referral="@Model.IsActive" @(Model.IsActive ? "checked" : "") value="1" data-hidden-id="IsActiveInput">
+                                <label class="custom-control-label" for="IsActive">
+                                    @SharedLocalizer.GetLocalizedHtmlString("Active")
+                                </label>
+                                <input type="hidden" id="IsActiveInput" name="IsActiveI" value='@(Model.IsActive ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @* END Right Panel *@  
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{ 
+    <script src="~/dist/riskTagInsert.bundle.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const EnableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Active"))";
+            const DisableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Inactive"))";
+
+            // Select all toggles with this class
+            document.querySelectorAll(".toggle-switch").forEach(toggle => {
+                const label = document.querySelector(`label[for='${toggle.id}']`);
+                const hiddenInput = document.getElementById(toggle.dataset.hiddenId);
+
+                // Set initial label text
+                label.textContent = toggle.checked ? EnableText : DisableText;
+
+                // Update on click
+                toggle.addEventListener("change", () => {
+                    label.textContent = toggle.checked ? EnableText : DisableText;
+                    hiddenInput.value = toggle.checked ? "1" : "0";
+                });
+            });
+        });
+    </script>
+
+    <script>
+        // When user picks a color, update the text box value
+        document.getElementById("ColorPicker").addEventListener("input", function () {
+            document.getElementById("ColorHex").value = this.value;
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const BASE_URL = `${protocol}://${host}${baseUrl}`;
+            console.log("Full Base URL:", BASE_URL);
+            document.getElementById("btnBack").href = BASE_URL + "/RiskTag/Index/";
+        });
+    </script>
+    
+     
+}
+

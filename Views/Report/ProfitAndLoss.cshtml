@@ -1,0 +1,416 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberReportModel;
+
+@{
+    ViewData["Title"] = "Report Profit And Loss";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .noborder {
+            border-bottom: none !important;
+        }
+        th#VueTables_th--LoginUsername {
+            border-top: none !important;
+        }
+        .select2-selection__rendered .select2-selection__choice {
+            color: black !important; 
+            background-color: white !important;
+            border: 1px solid blue !important; 
+        }
+        .select2-selection__rendered .select2-selection__choice:hover {
+            background-color: lightgray;
+            color: black; 
+            border: 1px solid darkgray;
+        }
+        .select2-container--default .select2-results {
+            max-height: 200px;  
+        }
+        .select2-container--default .select2-selection--single {
+            min-height: 33.2px; 
+            padding: 5px; 
+            border: 1px solid #ced4da; 
+            background-color: white; 
+        }
+        .select2-container {
+            width: 100% !important;  
+        }
+
+        .select2-selection__rendered {
+            width: 100% !important; 
+        }
+        /* Force all Vue Tables headers to align text and sort icon */
+        .v-server-table th.VueTables__sortable {
+            display: flex !important;       /* flex layout */
+            align-items: center !important; /* vertical center */
+            justify-content: flex-start;    /* left-aligned text */
+            gap: 5px;                       /* spacing between text and icon */
+            position: relative;             /* for resize handle */
+        }
+
+        /* Fix the sort icon */
+        .v-server-table th .VueTables__sort-icon {
+            float: none !important;         /* remove float-right */
+            display: inline-flex;           /* inline flex for vertical alignment */
+            align-items: center;            /* center the icon vertically */
+            font-size: 0.8em;               /* optional size */
+            margin-left: 5px;               /* spacing between text and icon */
+        }
+
+
+
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Profit_And_Loss")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Profit_And_Loss")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-6 col-md-3">
+                <label for="GroupType">@SharedLocalizer.GetLocalizedHtmlString("GroupType") :</label>
+                <select ref="groupType" id="GroupType" class="form-control">
+                    <option value="A">-</option>      
+                    <option value="M">@SharedLocalizer.GetLocalizedHtmlString("Member")</option>      
+                    <option value="V">@SharedLocalizer.GetLocalizedHtmlString("GameProvider")</option>         
+                    <option value="C">@SharedLocalizer.GetLocalizedHtmlString("Category")</option>   
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Username">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                <input type="text" ref="Username" name="Username" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Username")' value="" class="form-control" />
+                @*<select ref="usernames" id="Username" class="form-control"></select>*@
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="GameVendor">@SharedLocalizer.GetLocalizedHtmlString("GameProvider") :</label>
+                <select ref="gameVendors" id="GameVendor" class="form-control" multiple="multiple">
+                    @foreach(var item in Model.gameVendorModel)
+                        {
+                            <option value="@item.Name">@item.Name</option>
+                        }
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="GameName">@SharedLocalizer.GetLocalizedHtmlString("Category") :</label>
+                <select ref="gameCategories" id="GameName" class="form-control" multiple="multiple">
+                    @foreach(var item in Model.gameCategoryModel)
+                        {
+                            <option value="@item.Name">@item.Name</option>
+                        }
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group col-12 col-md-6">
+                <div class="row align-items-center">
+                    <div class="col-sm-12 col-md-6">
+                        <label for="FromDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("Filter_Date_Begin_Date") :
+                        </label>
+                        <date-picker-from-date ref="datepickerfromdate"></date-picker-from-date>
+                    </div>
+                    <div class="col-sm-12 col-md-6">
+                        <label for="ToDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("Filter_Date_End_Date") :
+                        </label>
+                        <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Period") :</label>
+                    <a href="#" v-on:click.prevent="dateChange('0')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Today")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-1')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Yesterday")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('7')">
+                        @SharedLocalizer.GetLocalizedHtmlString("This_Week")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-7')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Last_Week")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('30')">
+                        @SharedLocalizer.GetLocalizedHtmlString("This_Month")
+                    </a> |
+                    <a href="#" v-on:click.prevent="dateChange('-30')">
+                        @SharedLocalizer.GetLocalizedHtmlString("Last_Month")
+                    </a>
+                </div>
+            </div>
+            @* <div class="form-group col-3">
+                <label for="FromDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_Begin_Date") :</label>
+                <date-picker-from-date ref="datepickerfromdate"></date-picker-from-date>
+            </div>
+            <div class="form-group col-3">
+                <label for="ToDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_End_Date") :</label>
+                <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+            </div> *@
+            <div class="form-group col-6 col-md-3">
+                <label for="TimePeriod">@SharedLocalizer.GetLocalizedHtmlString("TimePeriod") :</label>
+                <select ref="timePeriod" id="TimePeriod" class="form-control">
+                    <option value="A">-</option>      
+                    <option value="D">@SharedLocalizer.GetLocalizedHtmlString("DayMode")</option>      
+                    <option value="N">@SharedLocalizer.GetLocalizedHtmlString("NightMode")</option>      
+                </select>
+            </div>   
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+
+        <div class="row mt-3 table-container">
+            <div class="col-12 table-responsive firstcolumn">
+                <input id="headings" type="hidden" value='{ "Member": "@SharedLocalizer.GetLocalizedHtmlString("Account")", 
+                                                            "Vendor": "@SharedLocalizer.GetLocalizedHtmlString("GameProvider")",
+                                                            "Category": "@SharedLocalizer.GetLocalizedHtmlString("Category")",
+                                                            "TransCount": "@SharedLocalizer.GetLocalizedHtmlString("Ticket")",
+                                                            "Turnover": "@SharedLocalizer.GetLocalizedHtmlString("Turnover")",
+                                                            "Valid": "@SharedLocalizer.GetLocalizedHtmlString("RealBet")",
+                                                            "Profit": "@SharedLocalizer.GetLocalizedHtmlString("WinLoss")",
+                                                            "Contribute": "@SharedLocalizer.GetLocalizedHtmlString("JackpotContribute")",
+                                                            "Jackpot": "@SharedLocalizer.GetLocalizedHtmlString("JackpotWin")",
+                                                            "Company": "@SharedLocalizer.GetLocalizedHtmlString("Company")",
+                                                            "MarketMargin": "@SharedLocalizer.GetLocalizedHtmlString("MarketMargin")",
+                                                            "ProfitMargin": "@SharedLocalizer.GetLocalizedHtmlString("ProfitMargin")"
+                                                            }'>
+                <v-server-table :columns="comColumns(true, [''])" :options="options" ref="datatable">
+                    <template slot="Company" slot-scope="{ row }">
+                        <span :class="changeCompany(row.Profit).class">{{ changeCompany(row.Profit).value }}</span>
+                    </template> 
+                    <template slot="Turnover" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.Turnover).class">{{ moneyFormat(row.Turnover).value  }}</span>
+                    </template> 
+                    <template slot="Valid" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.Valid).class">{{ moneyFormat(row.Valid).value  }}</span>
+                    </template> 
+                    <template slot="Profit" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.Profit).class">{{ moneyFormat(row.Profit).value  }}</span>
+                    </template> 
+                    <template slot="Contribute" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.Contribute).class">{{ moneyFormat(row.Contribute).value  }}</span>
+                    </template> 
+                    <template slot="Jackpot" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.Jackpot).class">{{ moneyFormat(row.Jackpot).value  }}</span>
+                    </template> 
+                    <template slot="MarketMargin" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.MarketMargin).class">{{ moneyFormat(row.MarketMargin).value  }}%</span>
+                    </template> 
+                    <template slot="ProfitMargin" slot-scope="{ row }">
+                        <span :class="moneyFormat(row.ProfitMargin).class">{{ moneyFormat(row.ProfitMargin).value  }}%</span>
+                    </template> 
+                    <template slot="appendBody">
+                        <tr class="tr-grey">
+                            <th colspan="3" class="text-center tr-grey">
+                                @SharedLocalizer.GetLocalizedHtmlString("TotalAmount")
+                            </th>
+                            <th :class="moneyFormat(sumTotalTicket).class" v-text="moneyFormat(sumTotalTicket).value"></th>
+                            <th :class="moneyFormat(sumTotalTurnover).class" v-text="moneyFormat(sumTotalTurnover).value"></th>
+                            <th :class="moneyFormat(sumTotalRealBet).class" v-text="moneyFormat(sumTotalRealBet).value"></th>
+                            <th :class="moneyFormat(sumTotalWinLoss).class" v-text="moneyFormat(sumTotalWinLoss).value"></th>
+                            <th :class="changeCompany(sumTotalCompany).class" v-text="changeCompany(sumTotalCompany).value"></th>
+                            <th :class="moneyFormat(sumTotalJackpotContribute).class" v-text="moneyFormat(sumTotalJackpotContribute).value"></th>
+                            <th :class="moneyFormat(sumTotalJackpotWin).class" v-text="moneyFormat(sumTotalJackpotWin).value"></th>
+                            <th :class="moneyFormat(sumTotalMarketMargin).class" v-text="moneyFormat(sumTotalMarketMargin).value +'%'"></th>
+                            <th :class="moneyFormat(sumTotalProfitMargin).class" v-text="moneyFormat(sumTotalProfitMargin).value +'%'"></th>
+                        </tr>
+                        <tr class="tr-dark">
+                            <th colspan="3" class="text-center tr-grey">
+                                @SharedLocalizer.GetLocalizedHtmlString("GrandTotal")
+                            </th>
+                            <th :class="moneyFormat(grandTotal.TransCount).class" v-text="moneyFormat(grandTotal.TransCount).value"></th>
+                            <th :class="moneyFormat(grandTotal.Turnover).class" v-text="moneyFormat(grandTotal.Turnover).value"></th>
+                            <th :class="moneyFormat(grandTotal.Valid).class" v-text="moneyFormat(grandTotal.Valid).value"></th>
+                            <th :class="moneyFormat(grandTotal.Profit).class" v-text="moneyFormat(grandTotal.Profit).value"></th>
+                            <th :class="changeCompany(grandTotal.Profit).class" v-text="changeCompany(grandTotal.Profit).value"></th>
+                            <th :class="moneyFormat(grandTotal.Contribute).class" v-text="moneyFormat(grandTotal.Contribute).value"></th>
+                            <th :class="moneyFormat(grandTotal.Jackpot).class" v-text="moneyFormat(grandTotal.Jackpot).value"></th>
+                            <th :class="moneyFormat(grandTotal.MarketMargin).class" v-text="moneyFormat(grandTotal.MarketMargin).value +'%'"></th>
+                            <th :class="moneyFormat(grandTotal.ProfitMargin).class" v-text="moneyFormat(grandTotal.ProfitMargin).value +'%'"></th>
+                        </tr>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div> 
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :isLoading="isLoading"
+            currency='@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")'
+            nocurrency='@SharedLocalizer.GetLocalizedHtmlString("No_Currency")'
+            username='@SharedLocalizer.GetLocalizedHtmlString("Username")'
+            referralcode='@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")'
+            registerip='@SharedLocalizer.GetLocalizedHtmlString("Register_IP")'
+            recentactiveip='@SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP")'
+            registerlocation='@SharedLocalizer.GetLocalizedHtmlString("Register_Location")'
+            fullname='@SharedLocalizer.GetLocalizedHtmlString("Full_Name")'
+            membergroup='@SharedLocalizer.GetLocalizedHtmlString("Member_Group")'
+            memberrank='@SharedLocalizer.GetLocalizedHtmlString("Member_Rank")'
+            referralrank='@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank")'
+            emailaddress='@SharedLocalizer.GetLocalizedHtmlString("Email_Address")'
+            mobilenumber='@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number")'
+            allowlogin='@SharedLocalizer.GetLocalizedHtmlString("Allow_Login")'
+            enable='@SharedLocalizer.GetLocalizedHtmlString("Enable")'
+            disable='@SharedLocalizer.GetLocalizedHtmlString("Disable")'
+            allowplaygame='@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game")'
+            allowreferral='@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral")'
+            status='@SharedLocalizer.GetLocalizedHtmlString("Status")'
+            active='@SharedLocalizer.GetLocalizedHtmlString("Active")'
+            inactive='@SharedLocalizer.GetLocalizedHtmlString("Inactive")'
+            registerdate='@SharedLocalizer.GetLocalizedHtmlString("Register_Date")'
+            lastlogindate='@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date")'
+            uplinename='@SharedLocalizer.GetLocalizedHtmlString("Upline_Name")'
+            remark='@SharedLocalizer.GetLocalizedHtmlString("Remark")'
+            memberid='@SharedLocalizer.GetLocalizedHtmlString("Member_ID")'
+            accountnumber='@SharedLocalizer.GetLocalizedHtmlString("Account_Number")'
+            accountname='@SharedLocalizer.GetLocalizedHtmlString("Account_Name")'
+            lasttransactiondate='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date")'
+            lasttransactionamount='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount")'
+            bankname='@SharedLocalizer.GetLocalizedHtmlString("Bank_Name")'
+            bankdescription='@SharedLocalizer.GetLocalizedHtmlString("Bank_Description")'
+            walletmode='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode")'
+            walletmodename='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Name")'
+            walletmodedescription='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Description")'
+            norecord='@SharedLocalizer.GetLocalizedHtmlString("No_Record")'
+>
+</dialog2>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script>
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    
+    <script src="~/dist/profirandlossReport.bundle.js"></script>
+
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#GameVendor').select2({
+                placeholder: '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("GameProvider"))', 
+                allowClear: true, 
+                //dropdownAutoWidth: true,
+                //width: '100%'
+            });
+            
+        });
+
+        $(document).ready(function() {
+            $('#GameName').select2({
+                placeholder: '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Category"))', 
+                allowClear: true 
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+            $('#Username').select2({
+                placeholder: '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Username"))',
+                allowClear: true,
+                minimumInputLength: 1, 
+                language: {
+                    inputTooShort: function () {
+                        return '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("PleaseEnterAtLeastOneCharacter"))'; 
+                    },
+                    noResults: function () {
+                        return '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("NoResultsFound"))'; 
+                    },
+                    searching: function () {
+                        return '@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Searching"))';
+                    }
+                },
+                ajax: {
+                    url: '/MemberReport/GetUsernameByParentAll', 
+                    dataType: 'json',
+                    delay: 250, 
+                    data: function (params) {
+                        //console.log("Search query sent to server:", params.term);
+                        return {
+                            searchQuery: params.term 
+                        };
+                    },
+                    processResults: function (data) {
+                        //console.log("Data received from server:", data); 
+                        return {
+                            results: data.map(function (item) {
+                                return {
+                                    id: item.memberId, 
+                                    text: item.loginUsername 
+                                };
+                            })
+                        };
+                    },
+                    cache: true 
+                }
+            });
+            $('#Username').on('select2:select', function (e) {
+                var selectedData = e.params.data;
+                //console.log("Selected username:", selectedData);
+            });
+        }); 
+    </script>
+
+    <script>
+        window.onload = function() {
+            const gameCategories = document.getElementById("GroupType");
+            const options = gameCategories.options;
+            for (let i = 0; i < options.length; i++) {
+                if (options[i].value === "V") {
+                    options[i].selected = true;
+                    break;
+                }
+            }
+        };
+    </script>
+
+  
+
+}
+
+

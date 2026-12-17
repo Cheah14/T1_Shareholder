@@ -1,0 +1,33 @@
+@* 261208.r1: the T1 language menu. It does the same as the old _SelectLanguagePartial: it posts "culture" to Home/SetLanguage
+   (the form has the anti-forgery token from the tag helper). The hidden select and button keep the old element ids. *@
+@using System.Globalization
+@using Microsoft.AspNetCore.Builder
+@using Microsoft.AspNetCore.Localization
+@using Microsoft.Extensions.Options
+@inject IOptions<RequestLocalizationOptions> LocOptions
+
+@{
+    var requestCulture = Context.Features.Get<IRequestCultureFeature>();
+    IList<CultureInfo> cultures = LocOptions.Value.SupportedUICultures ?? new List<CultureInfo>();
+    string selectedCulture = requestCulture?.RequestCulture.UICulture.Name ?? "";
+    CultureInfo currentCulture = cultures.FirstOrDefault(x => x.Name == selectedCulture);
+    string currentCode = (currentCulture?.TwoLetterISOLanguageName ?? selectedCulture).ToUpperInvariant();
+}
+
+<form class="lang" id="selectLanguage" asp-controller="Home" asp-action="SetLanguage" asp-route-returnUrl="@Context.Request.Path" method="post">
+    <select name="culture" id="requestCulture_RequestCulture_UICulture_Name" hidden>
+        @foreach (var c in cultures)
+        {
+            <option value="@c.Name" selected="@(c.Name == selectedCulture)">@c.DisplayName</option>
+        }
+    </select>
+    <button type="submit" id="saveButton" hidden tabindex="-1" aria-hidden="true"></button>
+    <button type="button" class="ibtn" id="langBtn" aria-haspopup="true" aria-expanded="false"><i class="ph ph-globe"></i><span class="t" id="langCode">@currentCode</span><i class="ph ph-caret-down car"></i></button>
+    <div class="menu" id="langMenu">
+        @foreach (var c in cultures)
+        {
+            bool isCurrent = c.Name == selectedCulture;
+            <button type="button" class="@(isCurrent ? "active" : null)" data-culture="@c.Name">@c.DisplayName @if (isCurrent) {<i class="ph ph-check"></i>}</button>
+        }
+    </div>
+</form>

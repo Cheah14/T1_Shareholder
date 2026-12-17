@@ -1,0 +1,262 @@
+@model netcore6Project.Models.ReferralSettingModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    ViewData["Title"] = "Edit Referral Setting";  
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+    </style>
+}  
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Referral_Setting_Edit")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_Group")", "url": "/ReferralSetting", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_Setting")", "url": "/ReferralSetting/Index", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Edit")", "url": "", "isActive": true}]'>
+</bread-crumb>
+
+<form asp-action="Edit" method="POST">
+    <div class="card card-primary card-outline edit-member-page">
+        <div class="card-header">
+            <div class="col-12 text-right">
+                <a :href="'/Referralsetting/Index/'"><button type="button" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a>
+                <button class="btn btn-success" type="submit"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                @* Left panel *@
+                <div class="col-12 col-md-6">
+                    <div class="col-12 form-group">
+                        <label for="Name" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Name") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="text" class="form-control" name="Name" id="Name" maxlength="50" value="@Model.Name" required>
+                            </div>
+                            <div>
+                                <input type="hidden" name="ReferralRank" id="ReferralRank" value="@Model.ReferralRank">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Priority" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Priority") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="number" class="form-control" name="Priority" id="Priority" value="@Model.Priority" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Description" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Description") :</label>
+                        <div class="col-8">
+                            <textarea type="text" name="Descr" id="Descr" class="form-control" maxlength="255" value="@Model.Descr" placeholder="@Model.Descr" rows="3" style="resize:none" required>@Model.Descr</textarea>
+                        </div>
+                    </div>
+                </div>
+                @* END left panel *@
+
+                @* Right panel *@
+                <div class="col-12 col-md-6">
+                    <div class="col-12 form-group">
+                        <label for="Required Referral Cnt" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Required_Referral_Count") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="number" class="form-control" name="Req_ReferralCnt" id="Req_ReferralCnt" value="@Model.Req_ReferralCnt" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Required DownLine Cnt" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Required_DownLine_Count") :</label>
+                        <div class="col-8">
+                            <div>
+                                <input type="number" class="form-control" name="Req_DownlineCnt" id="Req_DownlineCnt" value="@Model.Req_DownlineCnt" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="Required Active Account Only" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Required_Active_Account_Only") :</label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="activeaccount_toogle" name="Req_ActiveAccountOnlyI" data-activeaccount="@Model.Req_ActiveAccountOnly" @(Model.Req_ActiveAccountOnly ? "checked" : "") value="1">
+                                <label class="custom-control-label" for="activeaccount_toogle">@SharedLocalizer.GetLocalizedHtmlString("Enable")</label>
+                                <input type="hidden" id="activeaccountInput" name="Req_ActiveAccountOnlyI" value='@(Model.Req_ActiveAccountOnly ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div> 
+                    <div class="col-12 form-group">
+                        <label for="is Active" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                        <div class="col-8">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="isactive_toogle" name="IsActiveI" data-referral="@Model.IsActive" @(Model.IsActive ? "checked" : "") value="1">
+                                <label class="custom-control-label" for="isactive_toogle">@SharedLocalizer.GetLocalizedHtmlString("Enable")</label>
+                                <input type="hidden" id="isactiveInput" name="IsActiveI" value='@(Model.IsActive ? "1" : "0")' />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div><br>
+        @* END Right Panel *@  
+    
+            <div class="card card-info card-outline edit-member-page">
+                <div class="card-header">
+                    <div class="card-title">
+                        <h3 class="card-title">@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank_Rebate")</h3>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <table class="table table-bordered">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th class="text-center">
+                                            @SharedLocalizer.GetLocalizedHtmlString("Game_Category_ID")
+                                        </th>
+                                        <th class="text-center">
+                                            @SharedLocalizer.GetLocalizedHtmlString("L1_Comm")
+                                        </th>
+                                        <th class="text-center">
+                                            @SharedLocalizer.GetLocalizedHtmlString("L2_Comm")
+                                        </th>
+                                        <th class="text-center">
+                                            @SharedLocalizer.GetLocalizedHtmlString("L3_Comm")
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @{
+                                    int index = 0;
+                                }
+                                @foreach(var item in Model.referralrankrebateModel)
+                                {
+                                    <tr>
+                                        <td>@SharedLocalizer.GetLocalizedHtmlString(@item.ProductName)<input type="hidden" name="ProductIdi" id="ProductIdi" value="@item.ProductId"></td>
+                                        <td>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("L1_CommType")</label>
+                                            <select name="L1__CommType" class="form-control">
+                                                <option value="-">-</option>
+                                                @foreach(var set in Model.settingModel)
+                                                {
+                                                    if (set.Key == @item.L1__CommType)
+                                                    {
+                                                        <option value="@set.Key" selected>@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@set.Key">@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                }
+                                            </select><br>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("Level1%")</label>
+                                            <input type="number" step="0.0001" name="L1_Rate" id="L1_Rate" class="form-control" value="@item.L1_Rate">
+                                        </td>
+                                        <td>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("L2_CommType")</label>
+                                            <select name="L2__CommType" class="form-control">
+                                                <option value="-">-</option>
+                                                @foreach(var set in Model.settingModel)
+                                                {
+                                                    if (set.Key == @item.L2__CommType)
+                                                    {
+                                                        <option value="@set.Key" selected>@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@set.Key">@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                }
+                                            </select><br>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("Level2%")</label>
+                                            <input type="number" step="0.0001" name="L2_Rate" id="L2_Rate" class="form-control" value="@item.L2_Rate">
+                                        </td>
+                                        <td>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("L3_CommType")</label>
+                                            <select name="L3__CommType" class="form-control">
+                                                <option value="-">-</option>
+                                                @foreach(var set in Model.settingModel)
+                                                {
+                                                    if (set.Key == @item.L3__CommType)
+                                                    {
+                                                        <option value="@set.Key" selected>@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@set.Key">@SharedLocalizer.GetLocalizedHtmlString(set.Descr)</option>
+                                                    }
+                                                }
+                                            </select><br>
+                                            <label>@SharedLocalizer.GetLocalizedHtmlString("Level2%")</label>
+                                            <input type="number" step="0.0001" name="L3_Rate" id="L3_Rate" class="form-control" value="@item.L3_Rate">
+                                        </td>
+                                    </tr>
+                                    { index++; }
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div> 
+            </div>
+
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{
+  <script src="~/dist/referralSettingEdit.bundle.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const isactiveToggle = document.getElementById("isactive_toogle");
+        const isactiveLabel = document.querySelector('label[for="isactive_toogle"]');
+        const isactiveInput = document.getElementById("isactiveInput");
+        const EnableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Active"))";
+        const DisableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Inactive"))";
+
+        isactiveLabel.textContent = isactiveToggle.checked
+        ? EnableText
+        : DisableText;
+
+        isactiveToggle.addEventListener("click", function () {
+            isactiveLabel.textContent = isactiveToggle.checked
+            ? EnableText
+            : DisableText;
+
+            isactiveInput.value = isactiveToggle.checked ? "1" : "0";
+        });
+    });
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const activeaccountToggle = document.getElementById("activeaccount_toogle");
+        const activeaccountLabel = document.querySelector('label[for="activeaccount_toogle"]');
+        const activeaccountInput = document.getElementById("activeaccountInput");
+        const EnableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Enable"))";
+        const DisableText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Disable"))";
+
+        activeaccountLabel.textContent = activeaccountToggle.checked
+        ? EnableText
+        : DisableText;
+
+        activeaccountToggle.addEventListener("click", function () {
+            activeaccountLabel.textContent = activeaccountToggle.checked
+            ? EnableText
+            : DisableText;
+
+            activeaccountInput.value = activeaccountToggle.checked ? "1" : "0";
+        });
+    });
+  </script>
+    
+}

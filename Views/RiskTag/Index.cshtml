@@ -1,0 +1,91 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+
+@{
+    ViewData["Title"] = "Index Risk Tag";
+}
+
+@section Stylesheets
+{ 
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("RiskTag")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Setting")", "url": "/RiskTag", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("RiskTag")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-6 col-md-3">
+                <label for="RiskTag">@SharedLocalizer.GetLocalizedHtmlString("RiskTag") :</label>
+                <input type="text" ref="risktag" name="RiskTag" placeholder='@SharedLocalizer.GetLocalizedHtmlString("RiskTag")' value="" class="form-control" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Priority">@SharedLocalizer.GetLocalizedHtmlString("Priority") :</label>
+                <input type="number" ref="priority" name="Priority" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Priority")' value="" class="form-control" />
+                <input type="hidden" name="Priority" value="Priority" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="IsActive">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                <select ref="isActive" class="form-control">
+                    <option value="">-</option>
+                    <option value="1">@SharedLocalizer.GetLocalizedHtmlString("Active")</option>
+                    <option value="0">@SharedLocalizer.GetLocalizedHtmlString("Inactive")</option>
+                </select>
+            </div>  
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+                <a :href="BASE_URL + '/RiskTag/Insert/'" target="_blank" rel="noopener noreferrer" v-on:click="redirectToInsertPage()" class="btn btn-primary addnew"><i class="fas fa-plus"></i> @SharedLocalizer.GetLocalizedHtmlString("Add_New")</a>
+            </div> 
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "RiskTag": "@SharedLocalizer.GetLocalizedHtmlString("RiskTag")",
+                                                            "Name": "@SharedLocalizer.GetLocalizedHtmlString("Name")",
+                                                            "Descr": "@SharedLocalizer.GetLocalizedHtmlString("Description")", 
+                                                            "Priority": "@SharedLocalizer.GetLocalizedHtmlString("Priority")",
+                                                            "IsActive": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")" }'>
+            
+                <v-server-table :columns="comColumns(true)" :options="options" ref="datatable">
+                    <template slot="IsActive" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-if="row.IsActive === 'True'">@SharedLocalizer.GetLocalizedHtmlString("Active")</span>
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("Inactive")</span>
+                    </template>
+                    <template slot="Actions" slot-scope="{ row }">
+                        <a class="btn btn-warning" v-on:click="redirectToEditPage(row.RiskTag)"><i class="fas fa-edit"></i> @SharedLocalizer.GetLocalizedHtmlString("Edit")</a>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+        var Invalid_priority_number_lese = @Html.Raw(Json.Serialize(ViewBag.LocalizedInvalid_priority_number_lese));
+        var Invalid_priority_number_greater = @Html.Raw(Json.Serialize(ViewBag.LocalizedInvalid_priority_number_greater));
+    </script>
+    
+    <script src="~/dist/riskTagIndex.bundle.js"></script>
+}

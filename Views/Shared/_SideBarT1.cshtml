@@ -1,0 +1,75 @@
+@* 261208.r1: the T1 sidebar (rail) for the AGENT menu. The same links, ids and localized texts as the old _SideBar partial.
+   The "active" link and group are set here, on the server, from the route (no JavaScript guessing).
+   The sub menu links are real <a> elements: t1-shell.js only reads them (no HTML is built from text). *@
+@using netcore6Project.Resources
+@inject LocService SharedLocalizer
+
+@functions {
+    // visible text: like the old sidebar (the resource text is written as it is)
+    // plain text for attributes: .Value, so the attribute is encoded by Razor
+    string T(string key) => SharedLocalizer.GetLocalizedHtmlString(key).Value;
+
+    bool IsRoute(string controller, string action = null)
+    {
+        string c = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        string a = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        return string.Equals(c, controller, StringComparison.OrdinalIgnoreCase)
+            && (action == null || string.Equals(a, action, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+@{
+    bool onHome = IsRoute("Home", "Index");
+    bool onAgents = IsRoute("AgentAgent");
+    bool onMembers = IsRoute("AgentMember");
+    bool onWinLoss = IsRoute("Report", "AgentDailyProfitRangeReport");
+    bool onTransferLog = IsRoute("AgentWalletTransferLog");
+    bool onCreditReport = IsRoute("AgentAdjustmentCreditReport");
+    bool onConvert = IsRoute("AgentConvert");
+    bool onProfile = IsRoute("UserProfile");
+    bool onPolicy = IsRoute("Policy", "Index");
+    bool onPolicy2 = IsRoute("Policy", "Index2");
+    bool onPolicy3 = IsRoute("Policy", "Index3");
+    bool onPolicyAny = onPolicy || onPolicy2 || onPolicy3;
+
+    string tDashboard = T("Dashboard");
+    string tAgentMgmt = T("AgentManagement");
+    string tMemberMgmt = T("MemberManagement");
+    string tReport = T("Report");
+    string tManage = T("Manage");
+    string tPolicy = T("Policy");
+    
+}
+
+<a class="r-btn @(onHome ? "active" : null)" asp-action="Index" asp-controller="Home" id="index-home" aria-label="@tDashboard" aria-current="@(onHome ? "page" : null)"><i class="ph ph-gauge"></i><span class="nl">@SharedLocalizer.GetLocalizedHtmlString("Dashboard")</span><span class="tip">@tDashboard</span></a>
+<div class="r-sep"></div>
+
+<button type="button" class="r-btn @(onAgents ? "active" : null)" data-fly="@tAgentMgmt" aria-label="@tAgentMgmt"><i class="ph ph-detective"></i><span class="nl"><span>@SharedLocalizer.GetLocalizedHtmlString("AgentManagement")</span><i class="ph ph-caret-down car"></i></span><span class="tip">@tAgentMgmt</span></button>
+<div class="r-sub"><div>
+    <a asp-action="Index" asp-controller="AgentAgent" id="index-agentagent" class="@(onAgents ? "active" : null)" aria-current="@(onAgents ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Agent_List")</a>
+</div></div>
+
+<button type="button" class="r-btn @(onMembers ? "active" : null)" data-fly="@tMemberMgmt" aria-label="@tMemberMgmt"><i class="ph ph-users"></i><span class="nl"><span>@SharedLocalizer.GetLocalizedHtmlString("MemberManagement")</span><i class="ph ph-caret-down car"></i></span><span class="tip">@tMemberMgmt</span></button>
+<div class="r-sub"><div>
+    <a asp-action="Index" asp-controller="AgentMember" id="index-agentmember" class="@(onMembers ? "active" : null)" aria-current="@(onMembers ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("List")</a>
+</div></div>
+
+<button type="button" class="r-btn @((onWinLoss || onTransferLog || onCreditReport) ? "active" : null)" data-fly="@tReport" aria-label="@tReport"><i class="ph ph-chart-bar"></i><span class="nl"><span>@SharedLocalizer.GetLocalizedHtmlString("Report")</span><i class="ph ph-caret-down car"></i></span><span class="tip">@tReport</span></button>
+<div class="r-sub"><div>
+    <a asp-action="AgentDailyProfitRangeReport" asp-controller="Report" id="agentdailyprofitrangereport-report" class="@(onWinLoss ? "active" : null)" aria-current="@(onWinLoss ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Daily_Win_Loss")</a>
+    <a asp-action="Index" asp-controller="AgentWalletTransferLog" id="index-agentwallettransferlog" class="@(onTransferLog ? "active" : null)" aria-current="@(onTransferLog ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Wallet_Transfer_Log_Report")</a>
+    <a asp-action="Index" asp-controller="AgentAdjustmentCreditReport" id="index-agentadjustmentcreditreport" class="@(onCreditReport ? "active" : null)" aria-current="@(onCreditReport ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Agent_Credit_Transaction_Report")</a>
+</div></div>
+
+<button type="button" class="r-btn @((onConvert || onProfile) ? "active" : null)" data-fly="@tManage" aria-label="@tManage"><i class="ph ph-gear"></i><span class="nl"><span>@SharedLocalizer.GetLocalizedHtmlString("Manage")</span><i class="ph ph-caret-down car"></i></span><span class="tip">@tManage</span></button>
+<div class="r-sub"><div>
+    <a asp-action="Index" asp-controller="AgentConvert" id="index-agentconvert" class="@(onConvert ? "active" : null)" aria-current="@(onConvert ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Convert")</a>
+    <a asp-action="Index" asp-controller="UserProfile" id="index-userprofile" class="@(onProfile ? "active" : null)" aria-current="@(onProfile ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Change_Password")</a>
+</div></div>
+
+<button type="button" class="r-btn @(onPolicyAny ? "active" : null)" data-fly="@tPolicy" aria-label="@tPolicy"><i class="ph ph-file-text"></i><span class="nl"><span>@SharedLocalizer.GetLocalizedHtmlString("Policy")</span><i class="ph ph-caret-down car"></i></span><span class="tip">@tPolicy</span></button>
+<div class="r-sub"><div>
+    <a asp-action="Index" asp-controller="Policy" id="index-policy" class="@(onPolicy ? "active" : null)" aria-current="@(onPolicy ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Policy_Header_menu")</a>
+    <a asp-action="Index2" asp-controller="Policy" class="@(onPolicy2 ? "active" : null)" aria-current="@(onPolicy2 ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("Premium_4D")</a>
+    <a asp-action="Index3" asp-controller="Policy" class="@(onPolicy3 ? "active" : null)" aria-current="@(onPolicy3 ? "page" : null)">@SharedLocalizer.GetLocalizedHtmlString("X9_Affiliate")</a>
+</div></div>

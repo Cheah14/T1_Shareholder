@@ -1,0 +1,41 @@
+@* 261208.r14: all visible text localized (description, Open in new tab, Download, note). Previous = r13 (in previous/).
+   261208.r13: Policy/Index2.cshtml (document page) in the T1 document-sheet design (from the designer's premium-4d.html). Layout = _LayoutT1.
+   Shows the existing PDF /Premium4DV1.1.pdf inside the page (same file, no copy). Needs t1-policy.css (r13) and _PolicyLibrary.cshtml (r13).
+   Needs a controller action named Index2 in PolicyController. If the browser shows a blank frame, the site may be sending
+   X-Frame-Options: DENY or a Content-Security-Policy frame-ancestors rule that stops the PDF showing in a frame (use SAMEORIGIN); the buttons still work. *@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+
+@{
+    Layout = "_LayoutT1";
+    string docTitle = SharedLocalizer.GetLocalizedHtmlString("Premium_4D").Value;
+    ViewData["Title"] = docTitle;
+    string pdfUrl = Url.Content("~/Premium4DV1.1.pdf");
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="~/css/t1-policy.css" asp-append-version="true" />
+}
+
+<div class="doc-grid">
+    <article class="card sheet rise" style="--i:0">
+        <header class="cover">
+            <div class="ic"><i class="ph ph-number-square-four"></i></div>
+            <div>
+                <h2>@docTitle</h2>
+                <p>@SharedLocalizer.GetLocalizedHtmlString("Policy_Desc_Premium4D")</p>
+                <div class="tags"><span class="pill">PDF</span><span class="pill">@SharedLocalizer.GetLocalizedHtmlString("Policy")</span></div>
+            </div>
+            <div class="cv-act">
+                <a class="btn line sm" href="@pdfUrl" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out"></i>@SharedLocalizer.GetLocalizedHtmlString("Policy_Open_New_Tab")</a>
+                <a class="btn primary sm" href="@pdfUrl" download="Premium4DV1.1.pdf"><i class="ph ph-download-simple"></i>@SharedLocalizer.GetLocalizedHtmlString("Policy_Download")</a>
+            </div>
+        </header>
+        <div class="pdf-wrap">
+            <iframe class="pdf-frame" src="@(pdfUrl)#view=FitH" title="@docTitle" loading="lazy"></iframe>
+        </div>
+        <div class="pdf-note">@SharedLocalizer.GetLocalizedHtmlString("Policy_Pdf_Note")</div>
+    </article>
+    <partial name="_PolicyLibrary" />
+</div>

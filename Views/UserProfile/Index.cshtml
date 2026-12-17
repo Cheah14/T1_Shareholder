@@ -1,0 +1,171 @@
+@* 261208.r12: all visible text localized (strength labels, checklist, hints, tip, show/hide password). Previous = r11 (in previous/).
+   261208.r11: UserProfile/Index (Change Password) in the T1 design (from the designer's change-password.html). Layout = _LayoutT1.
+   Needs wwwroot/css/t1-list.css (r5) and wwwroot/css/t1-password.css (r11).
+   Same real form: POST to Index with OldPassword, NewPassword, ReNewPassword, MemberId, Action=UpdatePassword (anti-forgery token added by the form tag helper).
+   Same ids (Index, oldpassword, newpassword, renewpassword) and same bundle. Nothing is faked: Save submits the form to the server.
+   The strength meter and checklist are guidance only. To make them mandatory, set ENFORCE_RULES = true in the script. *@
+@model netcore6Project.Models.UserProfileModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Change_Password").Value;
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/t1-password.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<form asp-action="Index" method="post" id="Index" autocomplete="off">
+    <input type="hidden" name="MemberId" value="@Model.MemberId" />
+    <input type="hidden" name="Action" value="UpdatePassword" />
+
+    <div class="pw-grid">
+        <section class="card pw-form rise" style="--i:0">
+            <div class="sect">
+                <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Old_Password")</span>
+                <div class="field" id="fOld">
+                    <div class="pw">
+                        <input class="input" type="password" id="oldpassword" name="OldPassword" maxlength="100" required autocomplete="current-password" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Old_Password")">
+                        <button class="eye" type="button" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Pw_Show")"><i class="ph ph-eye"></i></button>
+                    </div>
+                    <span class="pw-hint" id="hOld"></span>
+                </div>
+            </div>
+            <div class="sect">
+                <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("New_Password")</span>
+                <div class="field" id="fNew">
+                    <div class="pw">
+                        <input class="input" type="password" id="newpassword" name="NewPassword" maxlength="100" required autocomplete="new-password" aria-label="@SharedLocalizer.GetLocalizedHtmlString("New_Password")">
+                        <button class="eye" type="button" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Pw_Show")"><i class="ph ph-eye"></i></button>
+                    </div>
+                    <span class="pw-hint" id="hNew"></span>
+                </div>
+                <div class="field" id="fRe">
+                    <div class="pw">
+                        <input class="input" type="password" id="renewpassword" name="ReNewPassword" maxlength="100" required autocomplete="new-password" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Re_New_Password")" placeholder="@SharedLocalizer.GetLocalizedHtmlString("Re_New_Password")">
+                        <button class="eye" type="button" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Pw_Show")"><i class="ph ph-eye"></i></button>
+                    </div>
+                    <span class="pw-hint" id="hRe"></span>
+                </div>
+            </div>
+            <div class="pw-foot">
+                <button class="btn line" type="button" id="pwReset"><i class="ph ph-arrow-counter-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+                <button class="btn primary" type="submit" id="pwSave"><i class="ph ph-lock-key"></i>@SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+            </div>
+        </section>
+
+        <aside class="pw-side">
+            <section class="card meter rise" style="--i:1">
+                <div class="st-top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Pw_Strength")</span><b id="stT" style="color:var(--text-3)">@SharedLocalizer.GetLocalizedHtmlString("Pw_Level_None")</b></div>
+                <div class="bars" id="bars"><span></span><span></span><span></span><span></span></div>
+                <div class="req" id="req">
+                    <div data-r="len"><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Pw_Req_Len")</div>
+                    <div data-r="case"><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Pw_Req_Case")</div>
+                    <div data-r="num"><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Pw_Req_Num")</div>
+                    <div data-r="sym"><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Pw_Req_Sym")</div>
+                </div>
+            </section>
+            <section class="card tips rise" style="--i:2"><i class="ph ph-shield-check"></i><p>@SharedLocalizer.GetLocalizedHtmlString("Pw_Tip")</p></section>
+        </aside>
+    </div>
+</form>
+
+@section Scripts
+{
+    <script src="~/dist/userProfileIndex.bundle.js"></script>
+
+    <script>
+        (function () {
+            var PL = {
+                show: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Show").Value)),
+                hide: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Hide").Value)),
+                none: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Level_None").Value)),
+                weak: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Level_Weak").Value)),
+                fair: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Level_Fair").Value)),
+                good: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Level_Good").Value)),
+                strong: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Level_Strong").Value)),
+                match: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Match").Value)),
+                noMatch: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_No_Match").Value)),
+                needOld: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Need_Old").Value)),
+                needNew: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Need_New").Value)),
+                rules: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Pw_Rules_Not_Met").Value))
+            };
+            var ENFORCE_RULES = false;   // true = Save is blocked until all four checklist rules are met (the server rules still apply)
+
+            function el(id) { return document.getElementById(id); }
+            var oldI = el('oldpassword'), newI = el('newpassword'), reI = el('renewpassword');
+            var LV = [[PL.none, 'var(--text-3)'], [PL.weak, 'var(--primary)'], [PL.fair, '#E08A3C'], [PL.good, 'var(--accent)'], [PL.strong, 'var(--pos)']];
+
+            function rules(v) {
+                return { len: v.length >= 8, 'case': /[a-z]/.test(v) && /[A-Z]/.test(v), num: /\d/.test(v), sym: /[^A-Za-z0-9]/.test(v) };
+            }
+            function hint(id, text, cls) {
+                var h = el(id);
+                while (h.firstChild) { h.removeChild(h.firstChild); }
+                h.className = 'pw-hint' + (cls ? ' ' + cls : '');
+                if (text) {
+                    var ic = document.createElement('i');
+                    ic.className = 'ph ph-' + (cls === 'ok' ? 'check-circle' : 'warning-circle');
+                    h.appendChild(ic); h.appendChild(document.createTextNode(text));
+                }
+            }
+            function bad(id, on) { el(id).classList.toggle('bad', on); }
+
+            function check() {
+                var v = newI.value, r = rules(v), n = 0;
+                var items = document.querySelectorAll('#req div');
+                for (var i = 0; i < items.length; i++) {
+                    var on = r[items[i].getAttribute('data-r')];
+                    items[i].classList.toggle('on', on); if (on) { n++; }
+                }
+                var lv = v ? Math.max(1, n) : 0;
+                el('stT').textContent = LV[lv][0]; el('stT').style.color = LV[lv][1];
+                var bars = document.querySelectorAll('#bars span');
+                for (var j = 0; j < bars.length; j++) { bars[j].style.background = j < lv ? LV[lv][1] : ''; }
+                var re = reI.value;
+                if (re) { var m = re === v; hint('hRe', m ? PL.match : PL.noMatch, m ? 'ok' : 'bad'); bad('fRe', !m); }
+                else { hint('hRe', ''); bad('fRe', false); }
+                if (v) { hint('hNew', ''); bad('fNew', false); }
+                return n === 4;
+            }
+
+            // show / hide password
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('.pw .eye') : null; if (!b) { return; }
+                var inp = b.previousElementSibling, show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                while (b.firstChild) { b.removeChild(b.firstChild); }
+                var ic = document.createElement('i'); ic.className = 'ph ph-eye' + (show ? '-slash' : ''); b.appendChild(ic);
+                b.setAttribute('aria-label', show ? PL.hide : PL.show);
+            });
+
+            newI.addEventListener('input', check);
+            reI.addEventListener('input', check);
+            oldI.addEventListener('input', function () { hint('hOld', ''); bad('fOld', false); });
+
+            el('pwReset').addEventListener('click', function () {
+                oldI.value = ''; newI.value = ''; reI.value = '';
+                hint('hOld', ''); hint('hNew', ''); bad('fOld', false); bad('fNew', false); check();
+            });
+
+            // Validate on the Save button's click, so a failed check stops the form from being sent at all (Enter key also goes through here).
+            el('pwSave').addEventListener('click', function (e) {
+                var good = check(), fail = false;
+                if (!oldI.value) { hint('hOld', PL.needOld, 'bad'); bad('fOld', true); fail = true; }
+                if (!newI.value) { hint('hNew', PL.needNew, 'bad'); bad('fNew', true); fail = true; }
+                else if (ENFORCE_RULES && !good) { hint('hNew', PL.rules, 'bad'); bad('fNew', true); fail = true; }
+                if (newI.value && reI.value !== newI.value) { hint('hRe', PL.noMatch, 'bad'); bad('fRe', true); fail = true; }
+                if (fail) { e.preventDefault(); e.stopPropagation(); }
+            });
+
+            check();
+        })();
+    </script>
+}

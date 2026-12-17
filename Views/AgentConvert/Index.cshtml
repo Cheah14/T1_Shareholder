@@ -1,0 +1,250 @@
+@* 261208.r11: all visible text localized (labels, how-it-works, This session, messages, pop-up titles). Previous = r10 (in previous/).
+   261208.r10: AgentConvert/Index (Convert credit to cash) in the T1 design (from the designer's convert.html). Layout = _LayoutT1.
+   Needs wwwroot/css/t1-list.css (r5) and wwwroot/css/t1-convert.css (r10).
+   Same flow and endpoint as before: confirm -> Secure PIN -> POST /AgentConvert/Index (Amount, SecurePin) -> JSON { success, message }.
+   Same ids kept (Index, Amount, SecurePin, memberid, totalAssetValue, TotalCashBalance) and the same bundle.
+   New: live "after" preview, 25/50/75/MAX chips, double-click guard, anti-forgery token sent when the form has one,
+   and a "This session" list that survives the page reload. The server stays the authority for the balance check. *@
+@model netcore6Project.Models.UserProfileModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Models;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Config;
+@using System.Globalization
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Convert").Value;
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+
+    var inv = CultureInfo.InvariantCulture;
+    decimal creditBal = Math.Floor(Convert.ToDecimal(Model.memberbalancemodel2.TotalAsset2) * 100m) / 100m;
+    decimal cashBal = Math.Floor(Convert.ToDecimal(Model.memberbalancemodel2.TotalCashBalance2) * 100m) / 100m;
+    string creditText = creditBal.ToString("F2", inv);
+    string cashText = cashBal.ToString("F2", inv);
+    string creditShow = creditBal.ToString("N2", inv);
+    string cashShow = cashBal.ToString("N2", inv);
+    string memberIdText = sessionProfile.MemberId.ToString() ?? "";
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/t1-convert.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<form asp-action="Index" method="post" id="Index" autocomplete="off">
+    <input type="hidden" name="SecurePin" id="SecurePin" />
+    <input type="hidden" id="memberid" value="@memberIdText" />
+    <input type="hidden" name="totalAssetValue" id="totalAssetValue" value="@creditText" />
+    <input type="hidden" name="TotalCashBalance" id="TotalCashBalance" value="@cashText" />
+
+    <div class="cv-grid">
+        <section class="card swap rise" style="--i:0">
+            <div class="leg" id="fromLeg">
+                <div class="cv-row top"><span class="src"><i class="ph ph-credit-card"></i>@SharedLocalizer.GetLocalizedHtmlString("Credit_Balance")</span><span class="avail">@SharedLocalizer.GetLocalizedHtmlString("Convert_Available") <b id="avail">@creditShow</b></span></div>
+                <div class="cv-row"><input class="amt" id="Amount" name="Amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required aria-label="@SharedLocalizer.GetLocalizedHtmlString("Amount")"></div>
+                <div class="cv-row"><div class="chips" id="chips"><button type="button" data-p="25">25%</button><button type="button" data-p="50">50%</button><button type="button" data-p="75">75%</button><button type="button" data-p="100">@SharedLocalizer.GetLocalizedHtmlString("Convert_Max")</button></div></div>
+            </div>
+            <div class="mid" aria-hidden="true"><span><i class="ph ph-arrow-down"></i></span></div>
+            <div class="cv-gap"></div>
+            <div class="leg">
+                <div class="cv-row"><span class="src"><i class="ph ph-wallet"></i>@SharedLocalizer.GetLocalizedHtmlString("Cash_Balance")</span><span class="avail">@SharedLocalizer.GetLocalizedHtmlString("Convert_Rate") <b>1 : 1</b></span></div>
+                <div class="cv-out" id="cvOut">0.00</div>
+            </div>
+            <div class="cv-msg" id="cvMsg" role="alert"><i class="ph ph-warning-circle"></i><span></span></div>
+            <div class="cv-after">
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Convert_Credit_After")</span><div class="ch"><s id="c0">@creditShow</s><i class="ph ph-arrow-right"></i><b id="c1">@creditShow</b></div></div>
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Convert_Cash_After")</span><div class="ch"><s id="k0">@cashShow</s><i class="ph ph-arrow-right"></i><b id="k1">@cashShow</b></div></div>
+            </div>
+            <button type="button" class="btn primary cv-go" id="cvGo"><i class="ph ph-arrows-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Submit")</button>
+            <p class="fine">@SharedLocalizer.GetLocalizedHtmlString("Convert_Fine_Print")</p>
+        </section>
+
+        <aside class="cv-side">
+            <section class="card rise" style="--i:1">
+                <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Convert_How_It_Works")</div></div>
+                <div class="c-bd how">
+                    <div><em>1</em><span>@SharedLocalizer.GetLocalizedHtmlString("Convert_Step1")</span></div>
+                    <div><em>2</em><span>@SharedLocalizer.GetLocalizedHtmlString("Convert_Step2")</span></div>
+                    <div><em>3</em><span>@SharedLocalizer.GetLocalizedHtmlString("Convert_Step3")</span></div>
+                </div>
+            </section>
+            <section class="card rise" style="--i:2">
+                <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Convert_This_Session")</div><span class="count" id="hc">0</span></div>
+                <div class="c-bd"><div class="hist" id="hist"><div class="none">@SharedLocalizer.GetLocalizedHtmlString("Convert_None_Yet")</div></div></div>
+            </section>
+            <section class="card rise" style="--i:3">
+                <div class="c-bd lnk-row">
+                    <a asp-controller="AgentAdjustmentCreditReport" asp-action="Index"><span><i class="ph ph-receipt"></i>@SharedLocalizer.GetLocalizedHtmlString("Agent_Credit_Transaction_Report")</span><i class="ph ph-arrow-right"></i></a>
+                    <a asp-controller="AgentWalletTransferLog" asp-action="Index"><span><i class="ph ph-arrows-left-right"></i>@SharedLocalizer.GetLocalizedHtmlString("Wallet_Transfer_Log_Report")</span><i class="ph ph-arrow-right"></i></a>
+                </div>
+            </section>
+        </aside>
+    </div>
+</form>
+
+@section Scripts
+{
+    <script src="~/dist/agentConvert.bundle.js"></script>
+
+    <script>
+        (function () {
+            // numbers written by the server, always with a dot
+            var credit = @creditText;
+            var cash = @cashText;
+            var pathBase = @Html.Raw(Json.Serialize(Context.Request.PathBase.Value ?? ""));
+            var L = {
+                confirmConvert: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("ConfirmConvert").Value)),
+                enterPin: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("EnterSecurePIN").Value)),
+                submit: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Submit").Value)),
+                pinRequired: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("SecurePINrequired").Value)),
+                fillAmount: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("ErrorPleasefillAmount").Value)),
+                cancel: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Cancel").Value)),
+                convert: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert").Value)),
+                credit: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("credit").Value)),
+                label1: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("labelConvert1").Value)),
+                label2: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("labelConvert2").Value)),
+                exceeds: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Exceeds").Value)),
+                none: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_None_Yet").Value)),
+                creditToCash: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Credit_To_Cash").Value)),
+                okTitle: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Success_Title").Value)),
+                okText: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Done").Value)),
+                errTitle: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Error_Title").Value)),
+                serverErr: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Convert_Server_Error").Value))
+            };
+
+            var amt = document.getElementById('Amount');
+            var msg = document.getElementById('cvMsg');
+            var leg = document.getElementById('fromLeg');
+            var goBtn = document.getElementById('cvGo');
+            var busy = false;
+            var HKEY = 't1-convert-hist';
+
+            function f(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function el(id) { return document.getElementById(id); }
+            function showErr(t) { msg.querySelector('span').textContent = t; msg.classList.add('on'); leg.classList.add('err'); }
+            function clearErr() { msg.classList.remove('on'); leg.classList.remove('err'); }
+
+            function update() {
+                var v = parseFloat(amt.value);
+                var n = isNaN(v) || v < 0 ? 0 : v;
+                var over = n > credit + 1e-9;
+                el('cvOut').textContent = f(n);
+                el('c0').textContent = f(credit);
+                el('k0').textContent = f(cash);
+                el('c1').textContent = f(Math.max(credit - n, 0));
+                el('k1').textContent = f(cash + (over ? 0 : n));
+                el('c1').className = n > 0 && !over ? 'dn' : '';
+                el('k1').className = n > 0 && !over ? 'up' : '';
+                if (over) { showErr(L.exceeds); } else { clearErr(); }
+                var chips = document.querySelectorAll('#chips button');
+                for (var i = 0; i < chips.length; i++) {
+                    var p = +chips[i].getAttribute('data-p');
+                    chips[i].classList.toggle('on', n > 0 && Math.abs(n - Math.floor(credit * p) / 100) < 0.005);
+                }
+            }
+
+            // ---- "This session" list (kept in sessionStorage so it survives the reload after a conversion) ----
+            function loadHist() { try { return JSON.parse(sessionStorage.getItem(HKEY) || '[]') || []; } catch (e) { return []; } }
+            function saveHist(h) { try { sessionStorage.setItem(HKEY, JSON.stringify(h.slice(0, 20))); } catch (e) { } }
+            function drawHist() {
+                var h = loadHist(), box = el('hist');
+                while (box.firstChild) { box.removeChild(box.firstChild); }
+                if (!h.length) {
+                    var none = document.createElement('div'); none.className = 'none'; none.textContent = L.none; box.appendChild(none);
+                } else {
+                    h.forEach(function (x) {
+                        var it = document.createElement('div'); it.className = 'it';
+                        var ic = document.createElement('i'); ic.className = 'ph ph-check';
+                        var mid = document.createElement('div'); mid.appendChild(document.createTextNode(L.creditToCash));
+                        var sm = document.createElement('small'); sm.textContent = String(x.t); mid.appendChild(sm);
+                        var b = document.createElement('b'); b.textContent = f(parseFloat(x.v) || 0);
+                        it.appendChild(ic); it.appendChild(mid); it.appendChild(b); box.appendChild(it);
+                    });
+                }
+                el('hc').textContent = h.length;
+            }
+
+            function setBusy(on) { busy = on; goBtn.disabled = on; }
+
+            function confirmSubmit() {
+                if (busy) { return; }
+                var raw = (amt.value || '').trim();
+                var v = parseFloat(raw);
+                if (!raw || isNaN(v) || v <= 0) { showErr(L.fillAmount); amt.focus(); return; }
+                if (v > credit + 1e-9) { showErr(L.exceeds); amt.focus(); return; }
+                v = Math.round(v * 100) / 100;
+                var amountText = v.toFixed(2);
+
+                // Step 1: confirm
+                Swal.fire({
+                    title: L.confirmConvert,
+                    text: L.label1 + amountText + L.credit + L.label2,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    cancelButtonText: L.cancel,
+                    confirmButtonText: L.submit
+                }).then(function (first) {
+                    if (!first.isConfirmed) { return; }
+
+                    // Step 2: Secure PIN
+                    Swal.fire({
+                        title: L.enterPin,
+                        input: 'password',
+                        inputAttributes: { maxlength: 10, autocapitalize: 'off', autocorrect: 'off' },
+                        showCancelButton: true,
+                        cancelButtonText: L.cancel,
+                        confirmButtonText: L.convert,
+                        preConfirm: function (pin) {
+                            if (!pin) { Swal.showValidationMessage(L.pinRequired); return false; }
+                            return pin;
+                        }
+                    }).then(function (result) {
+                        if (!result.isConfirmed || busy) { return; }
+                        setBusy(true);
+
+                        var body = new URLSearchParams({ Amount: amountText, SecurePin: result.value });
+                        var tok = document.querySelector('#Index input[name="__RequestVerificationToken"]');
+                        if (tok) { body.append('__RequestVerificationToken', tok.value); }
+
+                        fetch(pathBase + '/AgentConvert/Index', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: body
+                        })
+                            .then(function (r) { return r.json(); })
+                            .then(function (res) {
+                                if (res && res.success) {
+                                    var d = new Date(), h = loadHist();
+                                    h.unshift({ v: amountText, t: ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) });
+                                    saveHist(h);
+                                    Swal.fire(L.okTitle, L.okText, 'success').then(function () { location.reload(); });
+                                } else {
+                                    setBusy(false);
+                                    Swal.fire(L.errTitle, (res && res.message) || L.errTitle, 'error');
+                                }
+                            })
+                            .catch(function () { setBusy(false); Swal.fire(L.errTitle, L.serverErr, 'error'); });
+                    });
+                });
+            }
+            window.confirmSubmit = confirmSubmit;   // kept: the old page exposed this name
+
+            amt.addEventListener('input', update);
+            goBtn.addEventListener('click', confirmSubmit);
+            el('Index').addEventListener('submit', function (e) { e.preventDefault(); confirmSubmit(); });   // Enter key
+            el('chips').addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('button') : null; if (!b) { return; }
+                amt.value = (Math.floor(credit * +b.getAttribute('data-p')) / 100).toFixed(2);
+                update(); amt.focus();
+            });
+
+            drawHist();
+            update();
+        })();
+    </script>
+}

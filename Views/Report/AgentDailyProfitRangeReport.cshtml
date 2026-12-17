@@ -1,0 +1,687 @@
+@* 261208.r8: all visible text now uses SharedLocalizer (quick buttons, Gross result, Others, Loading, details table, Player/Agent, Show/Hide). Previous = r7 (in previous/).
+   261208.r7: Report/AgentDailyProfitRangeReport (Daily Profit and Loss) in the T1 design (from the designer's Profit and Loss page). Layout = _LayoutT1.
+   Needs wwwroot/css/t1-list.css (r5) and wwwroot/css/t1-report.css (r7). r7 = the period bar is a flex form (r6 used display:contents and the fields stacked).
+   Kept: same form ids (fromDate, toDate, viewBtn, btnSearch), same endpoints (AgentDailyProfitRangeReport, PopUpProfitAndLoss, GetDetailAgent, GetDetailAgentDetails),
+   same globals (state, baseUrl2, localizedText1/2, BaseCurrency, BaseCurrencyName, CurrentUserId, fetchDownlines, toggleDetails ...), same bundle.
+   Changed on purpose:
+   - the report area (hero, game types, sales mix) is rendered by Razor and refreshed as one block after Search;
+   - the downline table is built with DOM calls and textContent (the old code put usernames into innerHTML / onclick strings);
+   - no dependency on moment (a small date helper instead);
+   - values written into script are JSON strings. *@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@using System.Globalization
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.ReportModel;
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Company_Profit_Loss_Report").Value;
+
+    var inv = CultureInfo.InvariantCulture;
+    Func<object, string> S = o => o?.ToString() ?? "";
+
+    var list = (Model.ReportListModel ?? Enumerable.Empty<ReportListModel>()).ToList();
+
+    // totals (same sums as the old page)
+    var sumStakeRaw = list.Sum(r => r.TotalStake ?? 0);
+    var sumPayoutRaw = list.Sum(r => r.TotalPayout ?? 0);
+    var sumNetRaw = list.Sum(r => r.Net ?? 0);
+    var sumExpRaw = list.Sum(r => r.TotalExpenses ?? 0);
+    decimal stake = Convert.ToDecimal(sumStakeRaw);
+    decimal payout = Convert.ToDecimal(sumPayoutRaw);
+    decimal net = Convert.ToDecimal(sumNetRaw);
+    decimal expenses = Convert.ToDecimal(sumExpRaw);
+    decimal gross = stake - payout;
+
+    Func<decimal, string> n2 = v => v.ToString("N2", inv);
+    Func<decimal, decimal> share = v => stake > 0 ? v / stake * 100m : 0m;
+    Func<decimal, string> width = v => Math.Max(0m, Math.Min(100m, v)).ToString("0.##", inv);
+    decimal netPct = share(net);
+    bool netNeg = net < 0;
+    string bigCls = netNeg ? "neg" : "";
+    string netColor = netNeg ? "var(--neg)" : "var(--pos)";
+    string netTone = netNeg ? "neg" : "pos";
+
+    // game types, biggest net profit first (the designer's default sort)
+    var rows = list.OrderByDescending(r => Convert.ToDecimal(r.Net ?? 0)).ToList();
+
+    var catIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Slot", "club" }, { "Fish", "fish" }, { "Bingo", "grid-nine" }, { "Cock Fight", "bird" }, { "Mini Game", "game-controller" },
+        { "Virtual", "monitor-play" }, { "Sports", "soccer-ball" }, { "Card", "cards" }, { "Arcade", "joystick" }, { "Casino", "poker-chip" }
+    };
+
+    // sales mix: the three biggest game types by sales, the rest grouped as "Others"
+    var bySales = list.Where(r => Convert.ToDecimal(r.TotalStake ?? 0) > 0)
+                      .OrderByDescending(r => Convert.ToDecimal(r.TotalStake ?? 0)).ToList();
+    string[] palette = { "#8B78F5", "#4FB8C4", "#E3955E" };
+    var mix = new List<(string Name, decimal Pct, string Color)>();
+    for (int i = 0; i < bySales.Count && i < 3; i++)
+    {
+        mix.Add((S((object)bySales[i].Name), share(Convert.ToDecimal(bySales[i].TotalStake ?? 0)), palette[i]));
+    }
+    if (bySales.Count > 3)
+    {
+        decimal others = bySales.Skip(3).Sum(r => Convert.ToDecimal(r.TotalStake ?? 0));
+        mix.Add((SharedLocalizer.GetLocalizedHtmlString("Others_Group").Value + " (" + (bySales.Count - 3) + ")", share(others), "#A7AEBB"));
+    }
+    double circ = 2 * Math.PI * 52;
+    string firstPct = mix.Count > 0 ? mix[0].Pct.ToString("0.00", inv) : "0.00";
+    string firstName = mix.Count > 0 ? mix[0].Name : "";
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/t1-report.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="t1-stack">
+
+    @* ===== period ===== *@
+    <section class="card tb rise" style="--i:0">
+        <form method="get" asp-action="AgentDailyProfitRangeReport" class="tb-form">
+            <div class="field">
+                <label for="fromDate">@SharedLocalizer.GetLocalizedHtmlString("Date_From")</label>
+                <div class="with-ico"><i class="ph ph-calendar-blank"></i>
+                    <input type="text" name="fromDate" id="fromDate" class="input" autocomplete="off"
+                           value="@(Model.SearchFromDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="toDate">@SharedLocalizer.GetLocalizedHtmlString("Date_To")</label>
+                <div class="with-ico"><i class="ph ph-calendar-blank"></i>
+                    <input type="text" name="toDate" id="toDate" class="input" autocomplete="off"
+                           value="@(Model.SearchToDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                </div>
+            </div>
+            <div class="seg" id="quick">
+                <button type="button" class="on" data-v="0">@SharedLocalizer.GetLocalizedHtmlString("Quick_Today")</button>
+                <button type="button" data-v="6">@SharedLocalizer.GetLocalizedHtmlString("Quick_7D")</button>
+                <button type="button" data-v="29">@SharedLocalizer.GetLocalizedHtmlString("Quick_30D")</button>
+            </div>
+            <div class="grow"></div>
+            <a class="btn line" asp-controller="Report" asp-action="AgentDailyProfitRangeReport"><i class="ph ph-arrow-counter-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Reset")</a>
+            <button type="button" id="viewBtn" class="btn"><i class="ph ph-eye"></i>@SharedLocalizer.GetLocalizedHtmlString("View")</button>
+            <button type="button" id="btnSearch" class="btn primary"><i class="ph ph-chart-line-up"></i>@SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+        </form>
+    </section>
+
+    @* ===== report area: replaced as one block after Search ===== *@
+    <div class="t1-stack" id="reportArea">
+
+        <section class="card hero rise" style="--i:1">
+            <div class="net">
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("NetProfit")</span></div>
+                <div class="big">
+                    <b class="@bigCls">@n2(net)</b>
+                    <span class="pill @bigCls">@netPct.ToString("0.00", inv)%</span>
+                </div>
+                <div class="flow">
+                    <div class="bar" role="img">
+                        <span class="p" style="width:@(width(share(payout)))%"></span>
+                        <span class="e" style="width:@(width(share(expenses)))%;min-width:3px"></span>
+                        <span class="n" style="width:@(width(netPct))%;min-width:6px"></span>
+                    </div>
+                    <div class="legend">
+                        <div><span class="k"><i style="background:var(--accent)"></i>@SharedLocalizer.GetLocalizedHtmlString("Payout")</span><b style="color:var(--accent)">@n2(payout)</b></div>
+                        <div><span class="k"><i style="background:var(--neg)"></i>@SharedLocalizer.GetLocalizedHtmlString("Expenses")</span><b class="neg">@n2(expenses)</b></div>
+                        <div><span class="k"><i style="background:var(--pos)"></i>@SharedLocalizer.GetLocalizedHtmlString("NetProfit")</span><b style="color:@netColor">@n2(net)</b></div>
+                    </div>
+                </div>
+            </div>
+            <div class="side">
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Sales")</span><span class="v sales">@n2(stake)</span></div>
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Payout")</span><span class="v payout">@n2(payout)</span></div>
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Gross_Result")</span><span class="v gross">@n2(gross)</span></div>
+                <div><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Expenses")</span><span class="v neg">@n2(expenses)</span></div>
+            </div>
+        </section>
+
+        <div class="grid2">
+            <section class="card rise" style="--i:2">
+                <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Category")</div><span class="count">@list.Count</span></div>
+                <div class="tbl-wrap" style="margin-top:14px">
+                    <table class="tbl" id="catT">
+                        <thead>
+                            <tr>
+                                <th class="sort" data-k="name">@SharedLocalizer.GetLocalizedHtmlString("Name")<i class="ph ph-caret-down"></i></th>
+                                <th class="r sort" data-k="sales">@SharedLocalizer.GetLocalizedHtmlString("Sales")<i class="ph ph-caret-down"></i></th>
+                                <th class="r sort" data-k="payout">@SharedLocalizer.GetLocalizedHtmlString("Payout")<i class="ph ph-caret-down"></i></th>
+                                <th class="r sort on" data-k="net">@SharedLocalizer.GetLocalizedHtmlString("NetProfit")<i class="ph ph-caret-down"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="mainReportTbody">
+                            <tr class="tot">
+                                <td>@SharedLocalizer.GetLocalizedHtmlString("Total")</td>
+                                <td class="r m">@n2(stake)</td>
+                                <td class="r m">@n2(payout)</td>
+                                <td class="r m @netTone">@n2(net)</td>
+                            </tr>
+                            @if (expenses > 0)
+                            {
+                                <tr class="exp">
+                                    <td><div class="cat"><span class="cat-ic"><i class="ph ph-receipt"></i></span>@SharedLocalizer.GetLocalizedHtmlString("Total Expenses")</div></td>
+                                    <td class="r m">&mdash;</td>
+                                    <td class="r m">&mdash;</td>
+                                    <td class="r m neg">@n2(expenses)</td>
+                                </tr>
+                            }
+                            @foreach (var report in rows)
+                            {
+                                decimal rs = Convert.ToDecimal(report.TotalStake ?? 0);
+                                decimal rp = Convert.ToDecimal(report.TotalPayout ?? 0);
+                                decimal rn = Convert.ToDecimal(report.Net ?? 0);
+                                string rname = S((object)report.Name);
+                                string ricon;
+                                if (!catIcons.TryGetValue(rname, out ricon)) { ricon = "squares-four"; }
+                                string rnTone = rn < 0 ? "neg" : "pos";
+                                <tr data-name="@rname" data-sales="@rs.ToString("0.00", inv)" data-payout="@rp.ToString("0.00", inv)" data-net="@rn.ToString("0.00", inv)">
+                                    <td><div class="cat"><span class="cat-ic"><i class="ph ph-@ricon"></i></span>@rname</div></td>
+                                    <td class="r m">@n2(rs)</td>
+                                    <td class="r m">@n2(rp)</td>
+                                    <td class="r m @rnTone">@n2(rn)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card mix rise" style="--i:3">
+                <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Sales")</div></div>
+                <div class="c-bd">
+                    <div class="donut">
+                        <div class="ctr">
+                            <svg viewBox="0 0 132 132" id="donut">
+                                <circle cx="66" cy="66" r="52" stroke="var(--line)"></circle>
+                                @{
+                                    double off = 0;
+                                    for (int i = 0; i < mix.Count; i++)
+                                    {
+                                        double len = circ * (double)mix[i].Pct / 100d;
+                                        string dash = Math.Max(len - 1.5, 1.2).ToString("0.###", inv) + " " + circ.ToString("0.###", inv);
+                                        string dashOff = (-off).ToString("0.###", inv);
+                                        string arcStyle = i == 0 ? "stroke-width:20;opacity:1" : "stroke-width:16;opacity:.45";
+                                        <circle class="arc" data-i="@i" cx="66" cy="66" r="52" stroke="@mix[i].Color" stroke-dasharray="@dash" stroke-dashoffset="@dashOff" style="@arcStyle"></circle>
+                                        off += len;
+                                    }
+                                }
+                            </svg>
+                            <div class="in">
+                                <b id="dV">@firstPct%</b>
+                                <small id="dK">@firstName</small>
+                            </div>
+                        </div>
+                        <div class="dl" id="dLeg">
+                            @for (int i = 0; i < mix.Count; i++)
+                            {
+                                string mixPct = mix[i].Pct.ToString("0.00", inv);
+                                string mixName = mix[i].Name;
+                                string mixColor = mix[i].Color;
+                                string mixCls = i == 0 ? "hl" : "";
+                                <button type="button" data-i="@i" data-pct="@mixPct" data-name="@mixName" class="@mixCls">
+                                    <i class="sw" style="background:@mixColor"></i><span>@mixName</span><b>@mixPct%</b>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    @* ===== downlines (filled by script) ===== *@
+    <section class="card dwn rise" style="--i:4">
+        <div class="c-hd x-open" id="dwnHd" role="button" tabindex="0" aria-expanded="true">
+            <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Downline")</div>
+            <span class="count" id="dwnCount">0</span>
+            <i class="ph ph-caret-down car"></i>
+        </div>
+        <div class="disclose open" id="dwnBd"><div><div class="inner">
+            <div class="tbl-wrap">
+                <table class="tbl" id="downlineTable">
+                    <thead>
+                        <tr>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Username")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("acctype")</th>
+                            <th class="r">@SharedLocalizer.GetLocalizedHtmlString("Sales")</th>
+                            <th class="r">@SharedLocalizer.GetLocalizedHtmlString("Expenses")</th>
+                            <th class="r">@SharedLocalizer.GetLocalizedHtmlString("Income")</th>
+                            <th class="r">@SharedLocalizer.GetLocalizedHtmlString("Action")</th>
+                        </tr>
+                    </thead>
+                    <tbody id="downlineTbody">
+                        <tr id="downlineLoadingRow" hidden>
+                            <td colspan="6" class="c"><i class="ph ph-circle-notch spin"></i> @SharedLocalizer.GetLocalizedHtmlString("Loading_Downlines")</td>
+                        </tr>
+                        <tr class="tot" id="downlineTotalRow">
+                            <td>@SharedLocalizer.GetLocalizedHtmlString("Total")</td><td></td>
+                            <td class="r m" id="total_stake">0.00</td>
+                            <td class="r m" id="total_expenses">0.00</td>
+                            <td class="r m" id="total_incomept">0.00</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="void" id="downlineVoid" hidden>
+                <div class="vi"><i class="ph ph-tree-structure"></i></div>
+                <b>@SharedLocalizer.GetLocalizedHtmlString("no_downline_data_found")</b>
+            </div>
+        </div></div></div>
+    </section>
+</div>
+
+@section Scripts
+{
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+        var BaseCurrency = @Html.Raw(Json.Serialize(S((object)ViewBag.BaseCurrency)));
+        var BaseCurrencyName = @Html.Raw(Json.Serialize(S((object)ViewBag.BaseCurrencyName)));
+        var CurrentUserId = @Html.Raw(Json.Serialize(S((object)ViewBag.CurrentUserId)));
+        const baseUrl2 = @Html.Raw(Json.Serialize(Context.Request.PathBase.Value ?? ""));
+
+        const state = {
+            downlines: [],
+            memberDetails: {},
+            expandedMembers: new Set(),
+            isDownlinesLoading: false,
+            isLoading: false,
+            BASE_URL: baseUrl2,
+            userId: CurrentUserId,
+            baseCurrency: BaseCurrency,
+            period: { from: null, to: null }
+        };
+    </script>
+
+    <script src="~/dist/agentdailyProfitRangeReport.bundle.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        var TXT_NO_DOWNLINE = @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("no_downline_data_found").Value));
+        var TXT = {
+            username: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Username").Value)),
+            category: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Category").Value)),
+            sales: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Sales").Value)),
+            expenses: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Expenses").Value)),
+            show: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Show_Details").Value)),
+            hide: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Hide_Details").Value)),
+            player: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Player").Value)),
+            agent: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Agent").Value))
+        };
+        var TXT_NO_DETAILS = @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("no_details_found").Value));
+        var URL_REPORT = @Html.Raw(Json.Serialize(Url.Action("AgentDailyProfitRangeReport", "Report")));
+        var URL_POPUP = @Html.Raw(Json.Serialize(Url.Action("PopUpProfitAndLoss", "Report")));
+
+        // ---------- helpers ----------
+        function formatNumber(value) {
+            if (value == null) return '0.00';
+            return Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function isoDate(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function daysAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return isoDate(d); }
+        function mk(tag, cls, text) {
+            var n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text != null) n.textContent = text;
+            return n;
+        }
+        function byId(id) { return document.getElementById(id); }
+
+        // ---------- date pickers ----------
+        var fpFrom = null, fpTo = null;
+        if (window.flatpickr) {
+            fpFrom = flatpickr(byId('fromDate'), { dateFormat: 'Y-m-d', defaultDate: byId('fromDate').value || new Date() });
+            fpTo = flatpickr(byId('toDate'), { dateFormat: 'Y-m-d', defaultDate: byId('toDate').value || new Date() });
+        }
+
+        // ---------- totals ----------
+        function updateTotals() {
+            var stake = 0, exp = 0, income = 0;
+            state.downlines.forEach(function (row) {
+                stake += row.StakeAmount || 0;
+                exp += row.ExpensesAmount || 0;
+                income += row.PT_Amount || 0;
+            });
+            byId('total_stake').textContent = formatNumber(stake);
+            byId('total_expenses').textContent = formatNumber(exp);
+            byId('total_incomept').textContent = formatNumber(income);
+            byId('dwnCount').textContent = state.downlines.length;
+        }
+
+        // ---------- fetch downlines ----------
+        function fetchDownlines(memberId, fromDate, toDate, onDone) {
+            memberId = memberId || 0; fromDate = fromDate || null; toDate = toDate || null; onDone = onDone || null;
+            state.isDownlinesLoading = true;
+            state.downlines = [];
+
+            var startDate = fromDate || isoDate(new Date());
+            var endDate = toDate || isoDate(new Date());
+            state.period = { from: startDate, to: endDate };
+
+            var tbody = byId('downlineTbody');
+            var loadingRow = byId('downlineLoadingRow');
+            tbody.querySelectorAll('tr[data-dl], tr[data-sub]').forEach(function (r) { r.remove(); });
+            loadingRow.hidden = false;
+
+            var parentId = memberId != 0 ? memberId : state.userId;
+
+            axios.get(state.BASE_URL + '/Report/GetDetailAgent', {
+                params: {
+                    parentMemberId: parentId,
+                    dateFrom: startDate,
+                    dateEnd: endDate,
+                    currencyId: state.baseCurrency,
+                    loggingMemberId: state.userId
+                }
+            }).then(function (response) {
+                var data = response.data;
+                state.downlines = Array.isArray(data) ? data.map(function (row) {
+                    return {
+                        MemberId: row.memberId || '',
+                        LoginUsername: row.loginUsername || '',
+                        _AccType: row._Acctype || '',
+                        Agent_PT: row.agent_PT != null ? row.agent_PT : 0,
+                        StakeAmount: row.stakeAmount != null ? row.stakeAmount : 0,
+                        PayoutAmount: row.payoutAmount != null ? row.payoutAmount : 0,
+                        ExpensesAmount: row.expensesAmount != null ? row.expensesAmount : 0,
+                        PT_Amount: row.pT_Amount != null ? row.pT_Amount : 0,
+                        PT_Total: row.pT_Total != null ? row.pT_Total : 0,
+                        Stake_Total: row.stake_Total != null ? row.stake_Total : 0
+                    };
+                }) : [];
+            }).catch(function (err) {
+                console.error(err);
+                state.downlines = [];
+            }).finally(function () {
+                state.isDownlinesLoading = false;
+                loadingRow.hidden = true;
+                renderDownlines(startDate, endDate);
+                if (onDone) onDone();
+            });
+        }
+
+        // ---------- details of one member ----------
+        function fetchMemberDetails(memberId, fromDate, toDate) {
+            var idStr = String(memberId);
+            state.isLoading = true;
+            var dateFrom = fromDate || state.period.from || daysAgo(7);
+            var dateEnd = toDate || state.period.to || isoDate(new Date());
+
+            return axios.get(state.BASE_URL + '/Report/GetDetailAgentDetails', {
+                params: {
+                    MemberId: memberId,
+                    dateFrom: dateFrom,
+                    dateEnd: dateEnd,
+                    currencyId: state.baseCurrency,
+                    loggingMemberId: state.userId
+                }
+            }).then(function (res) {
+                state.isLoading = false;
+                state.memberDetails[idStr] = Array.isArray(res.data) ? res.data : [];
+            }).catch(function (err) {
+                console.error(err);
+                state.isLoading = false;
+                state.memberDetails[idStr] = [];
+            });
+        }
+
+        function buildDetailsRow(idStr) {
+            var tr = mk('tr', 'sub-row');
+            tr.id = 'details_' + idStr;
+            tr.setAttribute('data-sub', '1');
+            var td = mk('td');
+            td.colSpan = 6;
+
+            var details = state.memberDetails[idStr] || [];
+            var table = mk('table', 'tbl');
+            var head = mk('tr');
+            [TXT.username, TXT.category, TXT.sales, TXT.expenses].forEach(function (h, i) { head.appendChild(mk('th', i > 1 ? 'r' : '', h)); });
+            table.appendChild(mk('thead')).appendChild(head);
+            var body = mk('tbody');
+            if (details.length > 0) {
+                details.forEach(function (item) {
+                    var r = mk('tr');
+                    r.appendChild(mk('td', '', item.loginUsername));
+                    r.appendChild(mk('td', '', item.categoryName));
+                    r.appendChild(mk('td', 'r m', formatNumber(item.stake)));
+                    r.appendChild(mk('td', 'r m', formatNumber(item.expenses)));
+                    body.appendChild(r);
+                });
+            } else {
+                var r2 = mk('tr');
+                var c = mk('td', 'c', TXT_NO_DETAILS);
+                c.colSpan = 4;
+                r2.appendChild(c);
+                body.appendChild(r2);
+            }
+            table.appendChild(body);
+            td.appendChild(table);
+            tr.appendChild(td);
+            return tr;
+        }
+
+        function setDetailsButton(idStr, open) {
+            var btn = document.querySelector('#row_' + idStr + ' button[data-details]');
+            if (btn) btn.textContent = open ? TXT.hide : TXT.show;
+        }
+
+        function insertDetailsRow(idStr) {
+            var mainRow = byId('row_' + idStr);
+            if (!mainRow || byId('details_' + idStr)) return;
+            mainRow.insertAdjacentElement('afterend', buildDetailsRow(idStr));
+        }
+
+        function toggleDetails(memberId, fromDate, toDate) {
+            var idStr = String(memberId);
+            if (!byId('row_' + idStr)) return;
+
+            var existing = byId('details_' + idStr);
+            if (existing) {
+                existing.remove();
+                state.expandedMembers.delete(idStr);
+                setDetailsButton(idStr, false);
+            } else {
+                state.expandedMembers.add(idStr);
+                setDetailsButton(idStr, true);
+                if (!state.memberDetails[idStr]) {
+                    fetchMemberDetails(memberId, fromDate, toDate).then(function () { insertDetailsRow(idStr); });
+                } else {
+                    insertDetailsRow(idStr);
+                }
+            }
+        }
+
+        // ---------- render downlines ----------
+        function renderDownlines(fromDate, toDate) {
+            var tbody = byId('downlineTbody');
+            byId('downlineLoadingRow').hidden = true;
+            tbody.querySelectorAll('tr[data-dl], tr[data-sub]').forEach(function (r) { r.remove(); });
+            tbody.setAttribute('data-loaded', '1');
+
+            var hasRows = state.downlines.length > 0;
+            byId('downlineVoid').hidden = hasRows;
+            byId('downlineTotalRow').hidden = !hasRows;
+
+            state.downlines.forEach(function (row) {
+                var idStr = String(row.MemberId);
+                var tr = mk('tr');
+                tr.id = 'row_' + row.MemberId;
+                tr.setAttribute('data-dl', '1');
+
+                var tdName = mk('td');
+                if (row._AccType == 2) {
+                    var a = mk('a', 'lnk', row.LoginUsername);
+                    a.href = '#';
+                    a.addEventListener('click', function (e) { e.preventDefault(); fetchDownlinesForMember(row.MemberId, fromDate, toDate); });
+                    tdName.appendChild(a);
+                } else {
+                    tdName.textContent = row.LoginUsername;
+                }
+                tr.appendChild(tdName);
+
+                var tdType = mk('td');
+                tdType.appendChild(mk('span', 'pill', row._AccType == 1 ? TXT.player : row._AccType == 2 ? TXT.agent : ''));
+                tr.appendChild(tdType);
+
+                tr.appendChild(mk('td', 'r m', formatNumber(row.StakeAmount)));
+                tr.appendChild(mk('td', 'r m', formatNumber(row.ExpensesAmount)));
+                tr.appendChild(mk('td', 'r m', formatNumber(row.PT_Amount)));
+
+                var tdAct = mk('td', 'r');
+                var btn = mk('button', 'btn sm', state.expandedMembers.has(idStr) ? TXT.hide : TXT.show);
+                btn.type = 'button';
+                btn.setAttribute('data-details', '1');
+                btn.addEventListener('click', function () { toggleDetails(row.MemberId, fromDate, toDate); });
+                tdAct.appendChild(btn);
+                tr.appendChild(tdAct);
+
+                tbody.appendChild(tr);
+
+                if (state.expandedMembers.has(idStr) && state.memberDetails[idStr]) {
+                    tbody.appendChild(buildDetailsRow(idStr));
+                }
+            });
+
+            updateTotals();
+        }
+
+        function fetchDownlinesForMember(memberId, fromDate, toDate) {
+            fetchDownlines(memberId, fromDate, toDate);
+        }
+
+        function setLoading(val) {
+            if (window.appReport) window.appReport.isLoading = val;
+        }
+
+        // ---------- Search: refresh the report area and the downlines ----------
+        var sortState = { k: 'net', asc: false };
+
+        byId('btnSearch').addEventListener('click', function () {
+            var fromDate = byId('fromDate').value;
+            var toDate = byId('toDate').value;
+
+            state.expandedMembers.clear();
+            state.memberDetails = {};
+            setLoading(true);
+
+            var mainFetch = axios.get(URL_REPORT, { params: { fromDate: fromDate, toDate: toDate } })
+                .then(function (res) {
+                    var htmlDoc = new DOMParser().parseFromString(res.data, 'text/html');
+                    var fresh = htmlDoc.querySelector('#reportArea');
+                    if (fresh) {
+                        byId('reportArea').innerHTML = fresh.innerHTML;
+                        sortState = { k: 'net', asc: false };
+                    }
+                })
+                .catch(function (err) { console.error(err); });
+
+            var downlineFetch = new Promise(function (resolve) {
+                fetchDownlines(0, fromDate, toDate, resolve);
+            });
+
+            Promise.all([mainFetch, downlineFetch]).finally(function () { setLoading(false); });
+        });
+
+        // ---------- View: the pop-up report ----------
+        byId('viewBtn').addEventListener('click', function () {
+            var url = URL_POPUP
+                + '?fromDate=' + encodeURIComponent(byId('fromDate').value)
+                + '&toDate=' + encodeURIComponent(byId('toDate').value);
+            window.open(url, '_blank', 'noopener');
+        });
+
+        // ---------- the rest is delegated, so it keeps working after the report area is replaced ----------
+        function highlightMix(i) {
+            var btn = document.querySelector('#dLeg button[data-i="' + i + '"]');
+            if (!btn) return;
+            byId('dV').textContent = btn.getAttribute('data-pct') + '%';
+            byId('dK').textContent = btn.getAttribute('data-name');
+            document.querySelectorAll('#donut .arc').forEach(function (a) {
+                var on = Number(a.getAttribute('data-i')) === i;
+                a.style.strokeWidth = on ? 20 : 16;
+                a.style.opacity = on ? 1 : 0.45;
+            });
+            document.querySelectorAll('#dLeg button').forEach(function (b) {
+                b.classList.toggle('hl', Number(b.getAttribute('data-i')) === i);
+            });
+        }
+
+        function sortCategories(th) {
+            var k = th.getAttribute('data-k');
+            if (sortState.k === k) { sortState.asc = !sortState.asc; } else { sortState.k = k; sortState.asc = k === 'name'; }
+            document.querySelectorAll('#catT th.sort').forEach(function (x) {
+                x.classList.toggle('on', x === th);
+                x.classList.toggle('asc', x === th && sortState.asc);
+            });
+            var tbody = byId('mainReportTbody');
+            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-name]'));
+            rows.sort(function (a, b) {
+                var x = a.getAttribute('data-' + k), y = b.getAttribute('data-' + k);
+                var r = k === 'name' ? x.localeCompare(y) : Number(x) - Number(y);
+                return sortState.asc ? r : -r;
+            });
+            rows.forEach(function (r) { tbody.appendChild(r); });
+        }
+
+        document.addEventListener('click', function (e) {
+            var t = e.target; if (!t || !t.closest) return;
+
+            var th = t.closest('#catT th.sort');
+            if (th) { sortCategories(th); return; }
+
+            var mixEl = t.closest('#dLeg button, #donut .arc');
+            if (mixEl) { highlightMix(Number(mixEl.getAttribute('data-i'))); return; }
+
+            var q = t.closest('#quick button');
+            if (q) {
+                var all = q.parentNode.querySelectorAll('button');
+                for (var i = 0; i < all.length; i++) { all[i].classList.toggle('on', all[i] === q); }
+                var from = daysAgo(Number(q.getAttribute('data-v'))), to = isoDate(new Date());
+                if (fpFrom) { fpFrom.setDate(from, false); } else { byId('fromDate').value = from; }
+                if (fpTo) { fpTo.setDate(to, false); } else { byId('toDate').value = to; }
+                return;
+            }
+
+            var hd = t.closest('#dwnHd');
+            if (hd) { toggleDownlines(); }
+        });
+
+        document.addEventListener('mouseover', function (e) {
+            var m = e.target && e.target.closest ? e.target.closest('#dLeg button, #donut .arc') : null;
+            if (m) highlightMix(Number(m.getAttribute('data-i')));
+        });
+        document.addEventListener('mouseout', function (e) {
+            var inLeg = e.target && e.target.closest ? e.target.closest('#dLeg') : null;
+            if (inLeg && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#dLeg'))) highlightMix(0);
+        });
+        document.addEventListener('keydown', function (e) {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.id === 'dwnHd') { e.preventDefault(); toggleDownlines(); }
+        });
+
+        function toggleDownlines() {
+            var hd = byId('dwnHd');
+            var open = byId('dwnBd').classList.toggle('open');
+            hd.classList.toggle('x-open', open);
+            hd.setAttribute('aria-expanded', open);
+        }
+
+        // ---------- first load: fill the downline table unless the bundle already did ----------
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var tbody = byId('downlineTbody');
+                if (!state.isDownlinesLoading && !tbody.getAttribute('data-loaded')) {
+                    fetchDownlines(0, byId('fromDate').value, byId('toDate').value);
+                }
+            }, 0);
+        });
+    </script>
+}

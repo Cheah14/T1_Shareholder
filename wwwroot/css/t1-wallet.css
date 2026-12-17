@@ -1,0 +1,46 @@
+/* T1 Wallet Transfer Log page (Views/AgentWalletTransferLog/Index.cshtml). 261208.r8
+ * Taken from the designer's Wallet Transfer Log page (its inline <style>). Load t1.css, t1-bridge.css and t1-list.css before this file. */
+/* Layout: KPI band, period toolbar, then the log beside an in/out summary. */
+.tb{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.tb-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.tb .field{width:170px}
+.tb .grow{flex:1}
+.per{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.per .lbl{margin-right:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.log .c-hd{padding-bottom:14px}
+.split{display:flex;flex-direction:column;gap:16px}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.io div{background:var(--card-2);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.io .k{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.io .k i{font-size:14px}
+.io .in .k i{color:var(--pos)}
+.io .out .k i{color:var(--accent)}
+.io b{font-family:var(--mono);font-size:18px;font-weight:500}
+.ratio{height:8px;border-radius:4px;background:var(--line);display:flex;overflow:hidden}
+.ratio span{height:100%}
+.ratio-l{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
+.net-row{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;border-top:1px solid var(--line)}
+.net-row b{font-family:var(--mono);font-size:20px;font-weight:500}
+.hint{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:10px;border:1px dashed var(--line-2)}
+.hint i{font-size:18px;color:var(--accent);margin-top:1px}
+.hint p{font-size:12.5px;color:var(--text-2);line-height:1.5}
+.hint a{color:var(--text);font-weight:600;display:inline-flex;align-items:center;gap:4px;margin-top:6px;transition:color .18s,gap .2s var(--ease)}
+.hint a:hover{color:var(--accent);gap:7px}
+@media (max-width:1180px){.grid2{grid-template-columns:minmax(0,1fr)}.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}}
+@media (max-width:760px){.tb{padding:14px}.tb .field{width:calc(50% - 6px)}.tb .field.wide{width:100%}.tb .btn{flex:1}.tb .grow{display:none}.per .seg{width:100%}.per .seg button{flex:1 1 30%;justify-content:center;padding:0 6px}.split{display:flex}}
+
+/* ---- 261208.r8: additions for the MVC page ---- */
+.t1-content .t1-stack .card { margin-bottom: 0; }
+.tb .tb-row { margin: 0; }
+.tb .with-ico .input { font-family: var(--mono); font-size: 13px; }
+.tb .btn { height: 40px; }
+.tbl td .sub { display: block; }
+.tbl .amt-in { color: var(--pos); }
+.tbl .amt-out { color: var(--accent); }
+.io .in b { color: var(--pos); }
+.io .out b { color: var(--accent); }
+.net-row b.neg { color: var(--neg); }
+.net-row b.pos { color: var(--pos); }
+.ratio .r-in { background: var(--pos); }
+.ratio .r-out { background: var(--accent); }

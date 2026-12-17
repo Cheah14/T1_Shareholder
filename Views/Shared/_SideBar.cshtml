@@ -1,0 +1,155 @@
+
+
+@*------------------------for Agent only-------------------------------------------------*@
+ 
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using Microsoft.Extensions.Options;
+@using netcore6Project.Config;
+@inject IOptions<GlobalSettings> GlobalSettings;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Config;
+
+@{
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+}
+
+    <div class="form-inline">
+        <div class="input-group" data-widget="sidebar-search">
+            <input class="form-control form-control-sidebar" type="search" placeholder="@SharedLocalizer.GetLocalizedHtmlString("Search...")" aria-label="Search">
+            <div class="input-group-append">
+                <button class="btn btn-sidebar">
+                    <i class="fas fa-search fa-fw"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <li class="nav-item">
+        <a asp-action="Index" asp-controller="Home" id="index-home" class="nav-link">
+            <i class="fas fa-tachometer-alt nav-icon"></i>
+            <p>@SharedLocalizer.GetLocalizedHtmlString("Dashboard")</p>
+        </a>
+    </li>
+        <li id="parent-li" class="nav-item">
+            <a href="#" class="nav-link"><i class="fa fa-users nav-icon"></i>
+                <p>@SharedLocalizer.GetLocalizedHtmlString("AgentManagement")
+                    <i class="fas fa-angle-left right"></i>
+                </p>
+            </a>
+            <ul class="nav nav-treeview">
+                <li class="nav-item">
+                    <a asp-action="Index" asp-controller="AgentAgent" id="index-agentagent" class="nav-link">
+                        <i class="far fa-circle nav-icon"></i>
+                        <p>@SharedLocalizer.GetLocalizedHtmlString("Agent_List")</p>
+                    </a>
+                </li> 
+            </ul>
+        </li>
+        <li id="parent-li" class="nav-item">
+            <a href="#" class="nav-link"><i class="fa fa-users nav-icon"></i>
+                <p>@SharedLocalizer.GetLocalizedHtmlString("MemberManagement")
+                    <i class="fas fa-angle-left right"></i>
+                </p>
+            </a>
+            <ul class="nav nav-treeview">
+                <li class="nav-item">
+                    <a asp-action="Index" asp-controller="AgentMember" id="index-agentmember" class="nav-link">
+                        <i class="far fa-circle nav-icon"></i>
+                        <p>@SharedLocalizer.GetLocalizedHtmlString("List")</p>
+                    </a>
+                </li>
+            </ul>
+        </li>
+        <li id="parent-li" class="nav-item">
+        <a href="#" class="nav-link"><i class="fas fa-file-invoice-dollar nav-icon"></i>
+            <p>@SharedLocalizer.GetLocalizedHtmlString("Report")
+                <i class="fas fa-angle-left right"></i>
+            </p>
+        </a>
+        <ul class="nav nav-treeview">
+            @* <li class="nav-item">
+                <a asp-action="AgentDailyProfitLossReport" asp-controller="Report" id="agentdailyprofitlossreport-report" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Daily_Profit_And_Loss")</p>
+                </a>
+            </li> *@
+            <li class="nav-item">
+                <a asp-action="AgentDailyProfitRangeReport" asp-controller="Report" id="agentdailyprofitrangereport-report" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Daily_Win_Loss")</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-action="Index" asp-controller="AgentWalletTransferLog" id="index-agentwallettransferlog" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Wallet_Transfer_Log_Report")</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-action="Index" asp-controller="AgentAdjustmentCreditReport" id="index-agentadjustmentcreditreport" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Agent_Credit_Transaction_Report")</p>
+                </a>
+            </li>
+            @* <li class="nav-item">
+                <a asp-action="Index" asp-controller="AgentLeaderboard" id="index-agentleaderboard" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Agent_Leaderboard")</p>
+                </a>
+            </li> *@ 
+        </ul>
+    </li>
+    <li id="parent-li" class="nav-item">
+        <a href="#" class="nav-link"><i class="fa fa-users nav-icon"></i>
+            <p>@SharedLocalizer.GetLocalizedHtmlString("Manage")
+                <i class="fas fa-angle-left right"></i>
+            </p>
+        </a>
+        <ul class="nav nav-treeview">
+            @* <li class="nav-item">
+                <a asp-action="Index" asp-controller="AgentTransfer" id="index-agenttransfer" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Transfer")</p>
+                </a>
+            </li> *@
+            <li class="nav-item">
+                <a asp-action="Index" asp-controller="AgentConvert" id="index-agentconvert" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Convert")</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a asp-action="Index" asp-controller="UserProfile" id="index-userprofile" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Change_Password")</p>
+                </a>
+            </li>  
+        </ul>
+    </li>
+    <li id="parent-li" class="nav-item">
+        <a href="#" class="nav-link"><i class="fas fa-file-contract nav-icon"></i>
+            <p>@SharedLocalizer.GetLocalizedHtmlString("Policy")
+                <i class="fas fa-angle-left right"></i>
+            </p>
+        </a>
+        <ul class="nav nav-treeview">
+            <li class="nav-item">
+                <a asp-action="Index" asp-controller="Policy" id="index-policy" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Policy_Header1")</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/Premium4DV1.1.pdf" target="_blank" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("Premium_4D")</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/X9_Affiliate_Partnership_Handbook.pdf" target="_blank" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>@SharedLocalizer.GetLocalizedHtmlString("X9_Affiliate")</p>
+                </a>
+            </li>
+        </ul>
+    </li>

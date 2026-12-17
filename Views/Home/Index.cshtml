@@ -1,0 +1,525 @@
+﻿@* 261208.r23: the account type tag always shows "Shareholder" (Role_Shareholder), whatever the account type is in the database. Previous = r22 (in previous/).
+   r22: the account type chip shows "Shareholder" (localized key Role_Shareholder) when the database text is "Senior". Any other account type text is shown as it is.
+   261208.r21: the three small trend lines are back (last 7 released days, ps.TrendSales/TrendPayout/TrendNet) with a "vs previous day" change; the two card titles follow the time:
+   17:00 or later = "Today's result" / "Sales mix today", before 17:00 = "Yesterday's result" / "Sales mix yesterday" (ps.IsAfterCutoff).
+   r20: low-credit limit is an int again (same code as r18; the decimal change of r19 is dropped).
+   r18: the low-credit limit is no longer fixed in the view: it comes from Model.AgentCreditDisplay (_tbSetting "Agent_Credit_Display"); 0 = alert off.
+   r17: "Recent credit transactions" now lists the 3 latest credit transactions (ViewData["RecentCredit"], HomeController.BuildRecentCredit).
+   r16: "My agents" now lists the 3 agents with the latest login (ViewData["MyAgents"], HomeController.BuildMyAgents). 
+   r15: Home/Index. r15 = "Latest result" and "Sales mix" now use the real Profit and Loss data (ViewData["ProfitSummary"], built in HomeController.BuildProfitSummary).
+   The day shown is the latest released day: before 17:00 = day before yesterday, from 17:00 = yesterday. The date is shown on the cards.
+   r14 = every visible English text moved to SharedLocalizer. r3 = the view sets Layout = "_LayoutT1" itself.
+   REAL data  : User profile, Member analysis (counts), Position taking, Invitation link, Credit balance, Latest result, Sales mix, My agents, Recent credit transactions.
+   Everything on this page is real data now, including the low-credit limit.
+   Needs: wwwroot/css/t1-dashboard.css (this revision) after t1.css and t1-bridge.css. *@
+@using System.Globalization
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@model netcore6Project.Models.GlobalReportModel;
+@using System.Web;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Models;
+
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Home_Page").Value;
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+
+    var inv = CultureInfo.InvariantCulture;
+    var member = Model.memberModel;
+    var analysis = Model.memberAnalysisModel;
+
+    // ---- profile (real) ----
+    string loginName = member.LoginUsername ?? "";
+    string displayName = string.IsNullOrWhiteSpace(member.FullName) ? loginName : member.FullName;
+    // every account type is shown as "Shareholder" on this page (the database text, e.g. Agent or Senior, is not shown)
+    string roleText = SharedLocalizer.GetLocalizedHtmlString("Role_Shareholder").Value;
+    string initial = loginName.Length > 0 ? loginName.Substring(0, 1).ToUpperInvariant() : "?";
+
+    // ---- invitation link (real). Only an absolute http/https link is ever used as href or copied ----
+    string inviteUrl = null;
+    string refCode = null;
+    if (!string.IsNullOrWhiteSpace(member.InvitationLink)
+        && Uri.TryCreate(member.InvitationLink.Trim(), UriKind.Absolute, out var inviteUri)
+        && (inviteUri.Scheme == Uri.UriSchemeHttps || inviteUri.Scheme == Uri.UriSchemeHttp))
+    {
+        inviteUrl = member.InvitationLink.Trim();
+        refCode = HttpUtility.ParseQueryString(inviteUri.Query)["rc"];
+        if (refCode != null && refCode.Length > 32) { refCode = refCode.Substring(0, 32); }
+    }
+
+    // ---- needs attention (real) ----
+    int lowCreditLimit = Model.AgentCreditDisplay;   // from _tbSetting "Agent_Credit_Display"; 0 = not set = no alert
+    bool lowCredit = lowCreditLimit > 0 && member.CreditBalance < lowCreditLimit;
+    bool noNewMember = analysis.TodayMemberCount == 0;
+    int alertCount = (lowCredit ? 1 : 0) + (noNewMember ? 1 : 0);
+
+    // ---- position taking icons (real names; unknown names get a generic icon) ----
+    var ptIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Slot", "coins" }, { "Fish", "fish" }, { "Casino", "poker-chip" }, { "Arcade", "game-controller" },
+        { "Card", "cards" }, { "Bingo", "grid-nine" }, { "Virtual", "monitor-play" }, { "Sports", "soccer-ball" },
+        { "Cock Fight", "bird" }, { "Lottery", "ticket" }
+    };
+
+    // ---- profit and loss (real): the latest released day. Null = the report could not be loaded ----
+    var ps = ViewData["ProfitSummary"] as HomeProfitSummary;
+    bool hasPs = ps != null;
+    decimal sales = hasPs ? ps.Sales : 0m;
+    decimal payout = hasPs ? ps.Payout : 0m;
+    decimal net = hasPs ? ps.Net : 0m;
+    bool netNeg = net < 0m;
+    // card titles follow the time: from 17:00 the released day is "today's" result, before 17:00 it is "yesterday's"
+    bool titleYesterday = hasPs && !ps.IsAfterCutoff;
+    string resultTitleKey = titleYesterday ? "Yesterdays_Result" : "Todays_Result";
+    string mixTitleKey = titleYesterday ? "Sales_Mix_Yesterday" : "Sales_Mix_Today";
+
+    // trend lines: 7 points on a 200 x 40 box (y 4..36). A flat series is drawn as a flat line.
+    Func<List<decimal>, string> spark = vals =>
+    {
+        if (vals == null || vals.Count < 2) { return ""; }
+        decimal lo = vals.Min(), hi = vals.Max();
+        var pts = new List<string>();
+        for (int idx = 0; idx < vals.Count; idx++)
+        {
+            double px = 200d * idx / (vals.Count - 1);
+            double py = hi == lo ? 20d : 36d - (double)((vals[idx] - lo) / (hi - lo)) * 32d;
+            pts.Add(px.ToString("0.0", inv) + "," + py.ToString("0.0", inv));
+        }
+        return string.Join(" ", pts);
+    };
+    // change of the released day against the day before: text, colour class (up / dn / none), icon
+    (bool Has, string Text, string Cls, string Icon) Delta(List<decimal> vals, bool coloured)
+    {
+        if (vals == null || vals.Count < 2) { return (false, "", "", ""); }
+        decimal cur = vals[vals.Count - 1], prev = vals[vals.Count - 2];
+        if (prev == 0m) { return (false, "", "", ""); }
+        decimal pct = (cur - prev) / Math.Abs(prev) * 100m;
+        bool flat = Math.Abs(pct) < 0.05m;
+        string text = (pct > 0m && !flat ? "+" : "") + pct.ToString("0.0", inv) + "%";
+        string cls = !coloured || flat ? "" : (pct > 0m ? "up" : "dn");
+        string icon = flat ? "ph-minus" : (pct > 0m ? "ph-arrow-up-right" : "ph-arrow-down-right");
+        return (true, text, cls, icon);
+    }
+    string spSales = hasPs ? spark(ps.TrendSales) : "", spPayout = hasPs ? spark(ps.TrendPayout) : "", spNet = hasPs ? spark(ps.TrendNet) : "";
+    var dSales = Delta(hasPs ? ps.TrendSales : null, true);
+    var dPayout = Delta(hasPs ? ps.TrendPayout : null, false);   // more payout is not "good", so no up/down colour
+    var dNet = Delta(hasPs ? ps.TrendNet : null, true);
+    string netTone = netNeg ? "neg" : "pos";
+    string netStroke = netNeg ? "var(--neg)" : "var(--pos)";
+    string reportDay = hasPs ? ps.ReportDate.ToString("dd/MM/yyyy", inv) : "";
+    string salesRaw = sales.ToString("0.00", inv), payoutRaw = payout.ToString("0.00", inv), netRaw = net.ToString("0.00", inv);
+
+    // recent credit transactions (real): the 3 latest. Null = could not be loaded
+    var recentCredit = ViewData["RecentCredit"] as List<HomeCreditItem> ?? new List<HomeCreditItem>();
+
+    // my agents (real): the 3 agents with the latest login. Null = could not be loaded
+    var myAgents = ViewData["MyAgents"] as List<HomeMyAgentItem> ?? new List<HomeMyAgentItem>();
+
+    // sales mix: the three biggest game types, the rest grouped as "Others"
+    string[] mixColors = { "#8B78F5", "#4FB8C4", "#E3955E" };
+    var mix = new List<(string Name, string Icon, decimal Amount, string Color, decimal Pct)>();
+    if (hasPs && sales > 0m)
+    {
+        for (int k = 0; k < ps.Mix.Count && k < 3; k++)
+        {
+            string gName = ps.Mix[k].Name ?? "";
+            string gIcon;
+            if (!ptIcons.TryGetValue(gName, out gIcon)) { gIcon = "game-controller"; }
+            mix.Add((gName, gIcon, ps.Mix[k].Amount, mixColors[k], ps.Mix[k].Amount / sales * 100m));
+        }
+        if (ps.Mix.Count > 3)
+        {
+            decimal othersAmt = ps.Mix.Skip(3).Sum(m => m.Amount);
+            mix.Add((SharedLocalizer.GetLocalizedHtmlString("Others").Value + " (" + (ps.Mix.Count - 3).ToString(inv) + ")", "dots-three-circle", othersAmt, "#A7AEBB", othersAmt / sales * 100m));
+        }
+    }
+    decimal mixMax = mix.Count > 0 ? mix.Max(x => x.Amount) : 1m;
+    Func<decimal, string> shortNum = n => n >= 1000000m ? (n / 1000000m).ToString("0.00", inv) + "M"
+                                         : n >= 1000m ? (n / 1000m).ToString("0.0", inv) + "K"
+                                         : n.ToString("0", inv);
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="~/css/t1-dashboard.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="wrap">
+    <div class="dcol">
+
+        @* ===== member analysis (real) ===== *@
+        <section class="card band rise" style="--i:0">
+            <a asp-controller="AgentAgent" asp-action="Index">
+                <div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Today_Agent")</span><i class="ph ph-arrow-up-right"></i></div>
+                <div class="v" data-count="@analysis.TodayAgentCount">@analysis.TodayAgentCount</div>
+            </a>
+            <a asp-controller="AgentMember" asp-action="Index">
+                <div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Today_Member")</span><i class="ph ph-arrow-up-right"></i></div>
+                <div class="v" data-count="@analysis.TodayMemberCount">@analysis.TodayMemberCount</div>
+            </a>
+            <a asp-controller="AgentAgent" asp-action="Index">
+                <div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Total_Agent")</span><i class="ph ph-arrow-up-right"></i></div>
+                <div class="v" data-count="@analysis.TotalAgentCount">@analysis.TotalAgentCount</div>
+            </a>
+            <a asp-controller="AgentMember" asp-action="Index">
+                <div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Total_Member")</span><i class="ph ph-arrow-up-right"></i></div>
+                <div class="v" data-count="@analysis.TotalMemberCount">@analysis.TotalMemberCount</div>
+            </a>
+        </section>
+
+        @* ===== latest result (real: Profit and Loss data of the latest released day) ===== *@
+        <section class="card today rise" style="--i:1">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString(resultTitleKey)</div>
+                @if (hasPs)
+                {
+                    <span class="pill" title="@SharedLocalizer.GetLocalizedHtmlString("Report_Date_Tip").Value">@reportDay</span>
+                }
+                <a class="more" asp-controller="Report" asp-action="AgentDailyProfitRangeReport">@SharedLocalizer.GetLocalizedHtmlString("Daily_Win_Loss") <i class="ph ph-arrow-right"></i></a>
+            </div>
+            <div class="kp">
+                <div>
+                    <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Sales")</span>
+                    <span class="v sales" data-count="@salesRaw" data-dec="2" data-sep="">@sales.ToString("N2", inv)</span>
+                    @if (dSales.Has)
+                    {
+                        <div class="dl"><b class="@dSales.Cls"><i class="ph @dSales.Icon"></i>@dSales.Text</b><span>@SharedLocalizer.GetLocalizedHtmlString("Vs_Previous_Day")</span></div>
+                    }
+                    @if (spSales != "")
+                    {
+                        <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline fill="none" stroke="#7FB2F0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="@spSales"></polyline></svg>
+                    }
+                </div>
+                <div>
+                    <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Payout")</span>
+                    <span class="v payout" data-count="@payoutRaw" data-dec="2" data-sep="">@payout.ToString("N2", inv)</span>
+                    @if (dPayout.Has)
+                    {
+                        <div class="dl"><b class="@dPayout.Cls"><i class="ph @dPayout.Icon"></i>@dPayout.Text</b><span>@SharedLocalizer.GetLocalizedHtmlString("Vs_Previous_Day")</span></div>
+                    }
+                    @if (spPayout != "")
+                    {
+                        <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="@spPayout"></polyline></svg>
+                    }
+                </div>
+                <div>
+                    <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Net_Profit")</span>
+                    @if (netNeg)
+                    {
+                        <span class="v neg">@net.ToString("N2", inv)</span>
+                    }
+                    else
+                    {
+                        <span class="v pos" data-count="@netRaw" data-dec="2" data-sep="">@net.ToString("N2", inv)</span>
+                    }
+                    @if (dNet.Has)
+                    {
+                        <div class="dl"><b class="@dNet.Cls"><i class="ph @dNet.Icon"></i>@dNet.Text</b><span>@SharedLocalizer.GetLocalizedHtmlString("Vs_Previous_Day")</span></div>
+                    }
+                    @if (spNet != "")
+                    {
+                        <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline fill="none" stroke="@netStroke" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="@spNet"></polyline></svg>
+                    }
+                </div>
+            </div>
+        </section>
+
+        @* ===== sales mix (real: Profit and Loss data of the latest released day) ===== *@
+        <section class="card rise" style="--i:3">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString(mixTitleKey)</div>
+                @if (hasPs)
+                {
+                    <span class="pill" title="@SharedLocalizer.GetLocalizedHtmlString("Report_Date_Tip").Value">@reportDay</span>
+                }
+                <a class="more" asp-controller="Report" asp-action="AgentDailyProfitRangeReport">@SharedLocalizer.GetLocalizedHtmlString("Daily_Win_Loss") <i class="ph ph-arrow-right"></i></a>
+            </div>
+            @if (mix.Count > 0)
+            {
+                <div class="chart-wrap">
+                    <div class="sum">
+                        <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Total_Sales")</span>
+                        <span class="big" data-count="@salesRaw" data-dec="2" data-sep="">@sales.ToString("N2", inv)</span>
+                        <p>@SharedLocalizer.GetLocalizedHtmlString("Sales_Mix_Desc")</p>
+                        <div class="leader"><i class="ph ph-trophy"></i><div><b>@mix[0].Name @SharedLocalizer.GetLocalizedHtmlString("Leads")</b><span>@mix[0].Pct.ToString("0.00", inv)% @SharedLocalizer.GetLocalizedHtmlString("Of_Sales")</span></div></div>
+                    </div>
+                    <div class="cols">
+                        @for (int i = 0; i < mix.Count; i++)
+                        {
+                            var g = mix[i];
+                            // square-root scale so the small types stay readable next to the biggest one
+                            double barH = Math.Max(6d, Math.Sqrt((double)(g.Amount / mixMax)) * 100d) / 100d;
+                            string barHs = barH.ToString("0.000", inv);
+                            string delay = (0.2 + i * 0.08).ToString("0.00", inv);
+                            string tip = g.Name + ": " + g.Amount.ToString("N2", inv);
+                            <div class="colm" title="@tip">
+                                <span class="val">@shortNum(g.Amount)</span>
+                                <div class="bar" style="--c:@g.Color;height:calc((100% - 96px) * @barHs);animation-delay:@(delay)s"></div>
+                                <div class="name"><i class="ph ph-@g.Icon"></i>@g.Name<span class="sh">@g.Pct.ToString("0.00", inv)%</span></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="empty"><div class="ei"><i class="ph ph-tray"></i></div><div><b>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</b></div></div>
+            }
+        </section>
+
+        @* ===== position taking (real) ===== *@
+        <section class="card masked rise" style="--i:4" id="pt">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Position_Taking")</div>
+                <button type="button" class="switch" role="switch" aria-checked="false" id="ptSwitch"
+                        data-show="@SharedLocalizer.GetLocalizedHtmlString("Show").Value"
+                        data-hide="@SharedLocalizer.GetLocalizedHtmlString("Hide").Value">
+                    <span id="ptLbl">@SharedLocalizer.GetLocalizedHtmlString("Show").Value</span><span class="sw"></span>
+                </button>
+            </div>
+            @if (Model.memberPackageModel != null && Model.memberPackageModel.Any())
+            {
+                <div class="pt-list" id="ptList">
+                    @foreach (var package in Model.memberPackageModel)
+                    {
+                        decimal pt = Convert.ToDecimal(package.Agent_PT) * 100m;
+                        string ptText = (pt == Math.Truncate(pt) ? pt.ToString("0", inv) : pt.ToString("0.##", inv)) + " / 100";
+                        string ptK = Math.Clamp((double)(pt / 100m), 0d, 1d).ToString("0.###", inv);
+                        string ptIcon;
+                        if (!ptIcons.TryGetValue(package.GameName ?? "", out ptIcon)) { ptIcon = "game-controller"; }
+                        <div class="pt-row">
+                            <i class="ph ph-@ptIcon"></i>
+                            <div class="n">@package.GameName<div class="tr"><span style="--k:@ptK"></span></div></div>
+                            <span class="p" data-v="@ptText">** / 100</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty"><div class="ei"><i class="ph ph-tray"></i></div><div><b>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</b></div></div>
+            }
+        </section>
+    </div>
+
+    <aside class="aside">
+
+        @* ===== profile (real) ===== *@
+        <section class="card prof rise" style="--i:1">
+            <div class="p-top">
+                <div class="av" data-username="@loginName">@initial</div>
+                <div class="p-id"><h2>@displayName</h2><span class="handle">@@@loginName</span></div>
+                @if (!string.IsNullOrWhiteSpace(roleText))
+                {
+                    <span class="chip role">@roleText</span>
+                }
+            </div>
+            <div class="facts">
+                <div class="fact"><div class="fv"><span>@SharedLocalizer.GetLocalizedHtmlString("CreditBalance")</span><b class="num">@member.CreditBalance.ToString("N2", inv)</b></div></div>
+                @if (!string.IsNullOrEmpty(refCode))
+                {
+                    <div class="fact">
+                        <div class="fv"><span>@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")</span><b class="num" id="refCode">@refCode</b></div>
+                        <button type="button" class="fa" data-copy="#refCode" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Copy").Value"><i class="ph ph-copy"></i></button>
+                    </div>
+                }
+            </div>
+            <div class="acts">
+                <a class="act" asp-controller="AgentAdjustmentCreditReport" asp-action="Index"><i class="ph ph-receipt"></i>@SharedLocalizer.GetLocalizedHtmlString("History")</a>
+                <a class="act primary" asp-controller="AgentConvert" asp-action="Index"><i class="ph ph-arrows-left-right"></i>@SharedLocalizer.GetLocalizedHtmlString("Convert")</a>
+            </div>
+        </section>
+
+        @* ===== quick actions ===== *@
+        <section class="card qa rise" style="--i:2">
+            <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Quick_Actions")</div></div>
+            <div class="qa-g">
+                <a asp-controller="AgentAgent" asp-action="Index"><span class="qi"><i class="ph ph-users-three"></i></span>@SharedLocalizer.GetLocalizedHtmlString("Agent_List")</a>
+                @if (inviteUrl != null)
+                {
+                    <button type="button" data-copy="#inviteUrl" data-done="@SharedLocalizer.GetLocalizedHtmlString("Copied").Value"><span class="qi"><i class="ph ph-user-plus"></i></span><span class="ql">@SharedLocalizer.GetLocalizedHtmlString("Invite")</span></button>
+                }
+                <a asp-controller="AgentConvert" asp-action="Index"><span class="qi"><i class="ph ph-arrows-clockwise"></i></span>@SharedLocalizer.GetLocalizedHtmlString("Convert")</a>
+                <a asp-controller="AgentWalletTransferLog" asp-action="Index"><span class="qi"><i class="ph ph-arrows-left-right"></i></span>@SharedLocalizer.GetLocalizedHtmlString("Transfers")</a>
+            </div>
+        </section>
+
+        @* ===== needs attention (real: credit balance and today's new members) ===== *@
+        <section class="card rise" style="--i:2">
+            <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Needs_Attention")</div><span class="count">@alertCount</span></div>
+            <div class="al">
+                @if (lowCredit)
+                {
+                    <div class="it warn">
+                        <span class="ic"><i class="ph ph-warning"></i></span>
+                        <div>
+                            <b>@SharedLocalizer.GetLocalizedHtmlString("Credit_Balance_Low")</b>
+                            <p><span class="m">@member.CreditBalance.ToString("N2", inv)</span> @SharedLocalizer.GetLocalizedHtmlString("Credit_Left")</p>
+                            <a class="go" asp-controller="AgentAdjustmentCreditReport" asp-action="Index">@SharedLocalizer.GetLocalizedHtmlString("View_Credit") <i class="ph ph-arrow-right"></i></a>
+                        </div>
+                    </div>
+                }
+                @if (noNewMember)
+                {
+                    <div class="it info">
+                        <span class="ic"><i class="ph ph-user-plus"></i></span>
+                        <div>
+                            <b>@SharedLocalizer.GetLocalizedHtmlString("No_New_Members_Today")</b>
+                            @if (inviteUrl != null)
+                            {
+                                <p>@SharedLocalizer.GetLocalizedHtmlString("Share_Invite_Tip")</p>
+                                <button class="go" type="button" data-copy="#inviteUrl" data-done="@SharedLocalizer.GetLocalizedHtmlString("Link_Copied").Value"><i class="ph ph-copy"></i><span class="cl">@SharedLocalizer.GetLocalizedHtmlString("Copy_Invitation_Link")</span></button>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (alertCount == 0)
+                {
+                    <div class="ok"><i class="ph ph-check-circle"></i>@SharedLocalizer.GetLocalizedHtmlString("Nothing_Needs_Attention")</div>
+                }
+            </div>
+        </section>
+
+        @* ===== invitation link (real) ===== *@
+        @if (inviteUrl != null)
+        {
+            <section class="card inv rise" style="--i:2">
+                <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Invitation_Link")</span>
+                <div class="code">
+                    @if (!string.IsNullOrEmpty(refCode)) { <b>@refCode</b> }
+                    <button type="button" class="copy" data-copy="#inviteUrl" data-done="@SharedLocalizer.GetLocalizedHtmlString("Copied").Value"><i class="ph ph-copy"></i><span class="cl">@SharedLocalizer.GetLocalizedHtmlString("Copy")</span></button>
+                </div>
+                <div class="url" id="inviteUrl">@inviteUrl</div>
+            </section>
+        }
+
+        @* ===== my agents (real: the 3 direct agents with the latest login) ===== *@
+        <section class="card rise" style="--i:4">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("My_Agents")</div>
+                <a class="more" asp-controller="AgentAgent" asp-action="Index">@SharedLocalizer.GetLocalizedHtmlString("View_All") <i class="ph ph-arrow-right"></i></a>
+            </div>
+            @if (myAgents.Count > 0)
+            {
+                foreach (var ag in myAgents)
+                {
+                    string agName = ag.LoginUsername ?? "";
+                    string agInitial = agName.Length > 0 ? agName.Substring(0, 1).ToUpperInvariant() : "?";
+                    string agLogin = ag.DateLastLogin.HasValue ? ag.DateLastLogin.Value.ToString("yyyy-MM-dd HH:mm") : "-";
+                    string agPt = (ag.AgentPtPercent == Math.Truncate(ag.AgentPtPercent) ? ag.AgentPtPercent.ToString("0", inv) : ag.AgentPtPercent.ToString("0.##", inv)) + "/100";
+                    string agStatusCls = ag.IsActive ? "status" : "status off";
+                    <div class="agent">
+                        <div class="av" data-username="@agName">@agInitial</div>
+                        <div><b>@agName</b><small>@ag.ReferralCode · @SharedLocalizer.GetLocalizedHtmlString("Last_Login") @agLogin</small></div>
+                        <span class="@agStatusCls">@(ag.IsActive ? SharedLocalizer.GetLocalizedHtmlString("Active") : SharedLocalizer.GetLocalizedHtmlString("Inactive"))</span>
+                        <div class="agent-meta">
+                            <div><span>@SharedLocalizer.GetLocalizedHtmlString("PT")</span><b>@agPt</b></div>
+                            <div><span>@SharedLocalizer.GetLocalizedHtmlString("Agents")</span><b>@ag.DownlineCount</b></div>
+                            <div><span>@SharedLocalizer.GetLocalizedHtmlString("Members")</span><b>@ag.PlayerCount</b></div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty"><div class="ei"><i class="ph ph-tray"></i></div><div><b>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</b></div></div>
+            }
+        </section>
+
+        @* ===== recent credit transactions (real: the 3 latest) ===== *@
+        <section class="card rise" style="--i:5">
+            <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Recent_Credit_Transactions")</div><a class="more" asp-controller="AgentAdjustmentCreditReport" asp-action="Index">@SharedLocalizer.GetLocalizedHtmlString("View_All") <i class="ph ph-arrow-right"></i></a></div>
+            @if (recentCredit.Count > 0)
+            {
+                <div class="rc">
+                    @foreach (var rc in recentCredit)
+                    {
+                        bool rcOut = rc.Amount < 0m;
+                        string rcWhen = rc.DateCreate.HasValue ? rc.DateCreate.Value.ToString("yyyy-MM-dd HH:mm") : "-";
+                        string rcSign = rc.Amount > 0m ? "+" : "";
+                        <div class="rc-it">
+                            <span class="rc-ic @(rcOut ? "out" : "in")"><i class="ph @(rcOut ? "ph-arrow-up-right" : "ph-arrow-down-left")"></i></span>
+                            <div>
+                                <b>@rc.TransTypeDescr</b>
+                                <small>@rcWhen@(string.IsNullOrWhiteSpace(rc.Description) ? "" : " · " + rc.Description)</small>
+                            </div>
+                            <span class="rc-amt @(rcOut ? "neg" : "pos")">@(rcSign + rc.Amount.ToString("N2", inv))</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty"><div class="ei"><i class="ph ph-tray"></i></div><div><b>@SharedLocalizer.GetLocalizedHtmlString("No_Recent_Transactions")</b><span>@SharedLocalizer.GetLocalizedHtmlString("Recent_Credit_Hint")</span></div></div>
+            }
+        </section>
+    </aside>
+</div>
+
+@section Scripts
+{
+    <script src="~/dist/homeIndex.bundle.js"></script>
+
+    @* No inline handlers and no values from the server inside this script; copy text is read from the page. *@
+    <script>
+        (function () {
+            function copyText(text, onDone) {
+                function fallback() {
+                    var ta = document.createElement('textarea');
+                    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta); ta.select();
+                    try { document.execCommand('copy'); } catch (e) { }
+                    document.body.removeChild(ta); onDone();
+                }
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(onDone, fallback);
+                } else { fallback(); }
+            }
+
+            document.addEventListener('click', function (e) {
+                var t = e.target; if (!t || !t.closest) return;
+
+                // position taking: show / hide the values
+                var sw = t.closest('#ptSwitch');
+                if (sw) {
+                    var on = sw.getAttribute('aria-checked') !== 'true';
+                    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+                    var lbl = document.getElementById('ptLbl');
+                    if (lbl) lbl.textContent = on ? sw.getAttribute('data-hide') : sw.getAttribute('data-show');
+                    var box = document.getElementById('pt');
+                    if (box) box.classList.toggle('masked', !on);
+                    var rows = document.querySelectorAll('#ptList .p');
+                    for (var i = 0; i < rows.length; i++) {
+                        rows[i].textContent = on ? rows[i].getAttribute('data-v') : '** / 100';
+                    }
+                    return;
+                }
+
+                // copy buttons: data-copy = selector of the element whose text is copied
+                var btn = t.closest('[data-copy]');
+                if (btn) {
+                    var src = document.querySelector(btn.getAttribute('data-copy'));
+                    if (!src) return;
+                    copyText(src.textContent.trim(), function () {
+                        var icon = btn.querySelector('i.ph');
+                        var label = btn.querySelector('.cl, .ql');
+                        var oldIcon = icon ? icon.className : '', oldText = label ? label.textContent : '';
+                        btn.classList.add('done');
+                        if (icon) icon.className = 'ph ph-check';
+                        if (label && btn.getAttribute('data-done')) label.textContent = btn.getAttribute('data-done');
+                        setTimeout(function () {
+                            btn.classList.remove('done');
+                            if (icon) icon.className = oldIcon;
+                            if (label) label.textContent = oldText;
+                        }, 1800);
+                    });
+                }
+            });
+        })();
+    </script>
+}

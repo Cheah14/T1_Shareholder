@@ -1,0 +1,175 @@
+body, html { height: 100%; }
+
+.app {
+    width: 100%; height: 100%; padding: 0;
+}
+
+
+.dice-tb { padding: 0; width: 100%;/*float: left; width: 33.3%*/ }
+.dice-tb table { height: 100%; width: 100%; margin: 0;}
+.dice-tb tr { font-size: 19px; font-weight: bold; }
+.dice-tb td { text-align: center; }
+.dice-tb td div { text-align: center; }
+.dice-tb td:nth-child(1) {
+    border: 3px solid #ddd;
+    padding: 10px !important;
+    vertical-align: middle;
+    background: #37474f;
+}
+.dice-tb td:nth-child(2) {
+    border: 3px solid #ddd;
+    padding: 0 14px !important;
+    color: #c10015;
+    vertical-align: middle;
+    background: #cfd8dc;
+}
+.dice-tb td:nth-child(3) {
+    border: 3px solid #ddd;
+    padding: 0 14px !important;
+    vertical-align: middle;
+}
+.dice-tb td:nth-child(4) {
+    border: 3px solid #ddd;
+    padding: 0 14px !important;
+    vertical-align: middle;
+    background: #37474f; color: #fff
+}
+.dice-tb img { height: 40px; margin: 0 3px; }
+.disable { background-color: #90a4ae; }
+
+
+
+
+
+
+.p_circle {
+    box-shadow: inset 0 -18px 18px -18px #2f4f4f;
+    border-radius: 50%;
+    height: 23px;
+    width: 23px;
+}
+.p_content {
+    color: #ffffff;
+    vertical-align: text-bottom;
+    font-size: 17px;
+}
+.p_banker {
+    background: #ff0000;
+}
+.p_player {
+    background: #0000ff;
+}
+.p_tie {
+    background: #00b300;
+}
+.p_baccarat-tb {
+    table-layout: fixed ;
+    margin: 0;
+    background: #ffffff;
+}
+.p_baccarat-tb td {
+    text-align: center;
+    padding: 0px !important;
+    width: 27px !important;
+    height: 27px !important;
+    font-size: 20px;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    text-align: -webkit-center;
+}
+.baccarat-tb {
+    table-layout: fixed ;
+    margin: 0;
+    background: #ffffff;
+}
+.baccarat-tb td {
+    text-align: center;
+    padding: 0px !important;
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 20px;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    text-align: -webkit-center;
+}
+.circle {
+    border-radius: 50%;
+    height: 26px;
+    width: 26px;
+    border: 3px solid black;
+}
+.banker-win {
+    border-color: #ff0000;
+}
+.player-win {
+    border-color: #0000ff;
+}
+.tie {
+    border-color: #00b300;
+}
+.banker-pair {
+    position: absolute;
+    right: 14px;
+    bottom: 15px;
+    border-radius: 50%;
+    height: 8px;
+    width: 8px;
+    background: #c10015;
+}
+.player-pair {
+    position: absolute;
+    left: 14px;
+    top: 15px;
+    border-radius: 50%;
+    height: 8px;
+    width: 8px;
+    background: #0000cc;
+}
+.relative {
+    position: relative;
+}
+.frow {
+    display: flex;
+    flex-wrap: wrap;
+}
+.mr-md {
+    margin-right: 10px;
+}
+.mt-sm {
+    margin-top: 7px;
+}
+.bacc-container {
+    border-radius: 7px;
+    border: 1px red solid;
+    /* height: 100%; */
+    background: #ffffff;
+}
+.bcc-count {
+    width: 10%; font-weight: bold;
+}
+
+
+
+.bg-red {
+    background: #e60000;
+}
+.bg-black {
+    background: #000000;
+}
+.bg-green {
+    background: #00b300;
+}
+.roullete-content {
+    border-radius: 4px;
+    color: #ffffff;
+    height: 25px;
+}
+.roullete-container {
+    padding: 2px;
+    width: 6.66%;
+    text-align: center;
+    align-self: flex-end;
+}
+.vertical-center {
+    vertical-align: sub;
+}

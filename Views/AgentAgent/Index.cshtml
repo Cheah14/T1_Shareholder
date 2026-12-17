@@ -1,0 +1,439 @@
+@* 261208.r25: the Adjust PT panel moves in whole 1% steps (slider, number box, quick-picks); decimals are no longer accepted. Previous = r24 (in previous/).
+   r24: "Update Agent" (Adjust PT) is now a side panel in the T1 design (big value, slider, presets) instead of the pop-up. Same endpoints (GetGameCategories, UpdateAgent), same value sent (adjustmentValue = value / 100), same limit (the agent's own PT).
+   Needs t1-list.css (r6). New keys: Pt_Note, Pt_By_Game.
+   r23: the last English texts moved to SharedLocalizer: page title, and in the "Update Agent PT" window "Update Agent", "All (%)", "No game categories found", the success and error messages.
+   Only new key: No_Game_Categories. r4: AgentAgent/Index (Agent Listing) in the T1 design. Layout = _LayoutT1. Needs wwwroot/css/t1-list.css.
+   Same form field names, same endpoints (GetGameCategories, UpdateAgent), same ViewBag globals for agentAgentIndex.bundle.js.
+   Changes against the old page, on purpose:
+   - no inline onclick with names inside JS strings (a name with an apostrophe could run script); buttons use data-* and one delegated handler;
+   - the two "downline" links are real links built with Url.Action, no JS needed;
+   - values written into script are JSON/number literals, names shown in the pop-up are HTML-escaped;
+   - dateFilter / status keep their selected value (the old @Value attribute did not select anything). *@
+@using Newtonsoft.Json
+@using System.Globalization
+@using Microsoft.AspNetCore.Routing
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@using netcore6Project.HelperClass;
+@model netcore6Project.Models.AgentModel
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Agent_List").Value;
+
+    var inv = CultureInfo.InvariantCulture;
+    int total = Model.AgentList?.Count() ?? 0;
+
+    // the agent's own PT (0 to 1) for the pop-up; written into the page as a plain number
+    decimal agentPtServer = Convert.ToDecimal((object)ViewBag.AgentPT ?? 0m, inv);
+    Func<object, string> S = o => o?.ToString() ?? "";
+
+    // the search values that every "downline" link carries (same as the old viewDownline / viewmemberdownline)
+    var baseRoute = new RouteValueDictionary
+    {
+        ["loginUsername"] = Model.SearchLoginUsername ?? "",
+        ["fullName"] = Model.SearchFullName ?? "",
+        ["referralCode"] = Model.SearchReferralCode ?? "",
+        ["directUpline"] = Model.SearchDirectUpline ?? "",
+        ["status"] = Model.SearchStatus ?? "",
+        ["dateFilter"] = Model.SearchDateFilter ?? "",
+        ["fromDate"] = Model.SearchFromDate ?? "",
+        ["toDate"] = Model.SearchToDate ?? ""
+    };
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="t1-stack">
+
+    @* ===== filters ===== *@
+    <section class="card rise" style="--i:0">
+        <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Search")</div></div>
+        <div class="c-bd">
+            <form method="get" asp-action="Index">
+                <div class="filters">
+                    <div class="field">
+                        <label for="f-login">@SharedLocalizer.GetLocalizedHtmlString("Username")</label>
+                        <input type="text" id="f-login" class="input" name="loginUsername" value="@Model.SearchLoginUsername" autocomplete="off" />
+                    </div>
+                    <div class="field">
+                        <label for="f-full">@SharedLocalizer.GetLocalizedHtmlString("Full_Name")</label>
+                        <input type="text" id="f-full" class="input" name="fullName" value="@Model.SearchFullName" autocomplete="off" />
+                    </div>
+                    <div class="field">
+                        <label for="f-ref">@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")</label>
+                        <input type="text" id="f-ref" class="input" name="referralCode" value="@Model.SearchReferralCode" autocomplete="off" />
+                    </div>
+                    <div class="field">
+                        <label for="f-up">@SharedLocalizer.GetLocalizedHtmlString("Direct_Upline")</label>
+                        <input type="text" id="f-up" class="input" name="directUpline" value="@Model.SearchDirectUpline" autocomplete="off" />
+                    </div>
+
+                    <div class="field">
+                        <label for="dateFilter">@SharedLocalizer.GetLocalizedHtmlString("DateFilter")</label>
+                        <div class="select">
+                            <select id="dateFilter" name="dateFilter">
+                                <option value="A" selected="@(Model.SearchDateFilter == "A")">-</option>
+                                <option value="R" selected="@(Model.SearchDateFilter == "R")">@SharedLocalizer.GetLocalizedHtmlString("Register_Date")</option>
+                                <option value="L" selected="@(Model.SearchDateFilter == "L")">@SharedLocalizer.GetLocalizedHtmlString("Last_Login")</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="fromDate">@SharedLocalizer.GetLocalizedHtmlString("Date_From")</label>
+                        <div class="with-ico">
+                            <i class="ph ph-calendar-blank"></i>
+                            <input type="text" id="fromDate" name="fromDate" class="input mono" autocomplete="off"
+                                   value="@(Model.SearchFromDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="toDate">@SharedLocalizer.GetLocalizedHtmlString("Date_To")</label>
+                        <div class="with-ico">
+                            <i class="ph ph-calendar-blank"></i>
+                            <input type="text" id="toDate" name="toDate" class="input mono" autocomplete="off"
+                                   value="@(Model.SearchToDate ?? DateTime.Now.ToString("yyyy-MM-dd"))" />
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="status">@SharedLocalizer.GetLocalizedHtmlString("Status")</label>
+                        <div class="select">
+                            <select id="status" name="status">
+                                <option value="-" selected="@(Model.SearchStatus == "-")">-</option>
+                                <option value="A" selected="@(Model.SearchStatus == "A")">@SharedLocalizer.GetLocalizedHtmlString("Active")</option>
+                                <option value="X" selected="@(Model.SearchStatus == "X")">@SharedLocalizer.GetLocalizedHtmlString("Inactive")</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fbar">
+                    <a class="btn line" asp-controller="AgentAgent" asp-action="Index"><i class="ph ph-arrow-counter-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Reset")</a>
+                    <button type="submit" class="btn primary"><i class="ph ph-magnifying-glass"></i>@SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    @* ===== list ===== *@
+    <section class="card rise" style="--i:1">
+        <div class="c-hd">
+            <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Agent_List")</div>
+            <span class="count">@total</span>
+        </div>
+
+        @if (total > 0)
+        {
+            int seq = 0;
+            <div class="tbl-wrap" style="margin-top:14px">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Seq1")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Actions")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Username")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Full_Name")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Position_Taking")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("DateCreate")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Direct_Upline")</th>
+                            <th class="c">@SharedLocalizer.GetLocalizedHtmlString("Direct_Agent")</th>
+                            <th class="c">@SharedLocalizer.GetLocalizedHtmlString("Direct_member")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Last_Login")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Status")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var agent in Model.AgentList)
+                        {
+                            seq++;
+                            string loginName = S((object)agent.LoginUsername);
+                            string initial = loginName.Length > 0 ? loginName.Substring(0, 1).ToUpperInvariant() : "?";
+                            decimal pt = Convert.ToDecimal(agent.Agent_PT) * 100m;
+                            string ptText = (pt == Math.Truncate(pt) ? pt.ToString("0", inv) : pt.ToString("0.00", inv)) + " / 100";
+                            string ptRaw = pt.ToString("0.##", inv);
+                            string parentName = S((object)agent.Parent_FullName);
+                            string parentUser = S((object)agent.Parent_Username);
+                            bool isActive = agent.StatusDescr == "Active";
+                            string statusCls = isActive ? "status" : "status off";
+
+                            var agentRoute = new RouteValueDictionary(baseRoute) { ["userId"] = agent.MemberId };
+                            string agentsHref = Url.Action("Index", "AgentAgent", agentRoute);
+                            string membersHref = Url.Action("Index", "AgentMember", agentRoute);
+
+                            <tr>
+                                <td class="m dim">@seq</td>
+                                <td>
+                                    <button type="button" class="btn sm icon" data-pt-modal
+                                            data-member-id="@agent.MemberId" data-name="@agent.FullName"
+                                            data-user="@loginName" data-code="@agent.ReferralCode" data-pt="@ptRaw"
+                                            title="@SharedLocalizer.GetLocalizedHtmlString("Update_Agent").Value"
+                                            aria-label="@SharedLocalizer.GetLocalizedHtmlString("Update_Agent").Value">
+                                        <i class="ph ph-percent"></i>
+                                    </button>
+                                </td>
+                                <td>
+                                    <div class="who">
+                                        <div class="mini-av">@initial</div>
+                                        <div><b>@loginName</b><span class="sub"><i class="ph ph-tree-structure"></i>@agent.ReferralCode</span></div>
+                                    </div>
+                                </td>
+                                <td>@agent.FullName</td>
+                                <td class="m">@ptText</td>
+                                <td class="m dim">@agent.DateRegister</td>
+                                <td>
+                                    @if (parentName.Length == 0 && parentUser.Length == 0)
+                                    {
+                                        <span class="dim">-</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@parentName</span>
+                                        <span class="sub">(@parentUser)</span>
+                                    }
+                                </td>
+                                <td class="c"><a class="lnk" href="@agentsHref">@agent.DownlineCount</a></td>
+                                <td class="c"><a class="lnk" href="@membersHref">@agent.PlayerCount</a></td>
+                                <td class="m dim">@(agent.DateLastLogin.HasValue ? agent.DateLastLogin.Value.ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                                <td>
+                                    <span class="@statusCls">
+                                        @(isActive
+                                            ? SharedLocalizer.GetLocalizedHtmlString("Active")
+                                            : SharedLocalizer.GetLocalizedHtmlString("Inactive"))
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="void">
+                <div class="vi"><i class="ph ph-users-three"></i></div>
+                <b>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</b>
+            </div>
+        }
+    </section>
+</div>
+
+<aside class="drawer" id="ptDrawer" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Update_Agent").Value">
+    <div class="d-hd">
+        <b>@SharedLocalizer.GetLocalizedHtmlString("Update_Agent")</b>
+        <button type="button" class="btn icon sm ghost" data-close aria-label="@SharedLocalizer.GetLocalizedHtmlString("Cancel").Value"><i class="ph ph-x"></i></button>
+    </div>
+    <div class="d-bd">
+        <div class="pt-who"><div class="mini-av" id="ptAv">?</div><div><b id="ptUser"></b><small id="ptCode"></small></div></div>
+        <div class="field">
+            <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("Position_Taking")</span>
+            <div class="pt-big"><input type="number" id="ptVal" min="0" step="1" inputmode="numeric" autocomplete="off" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Position_Taking").Value" /><span id="ptMaxLbl">/ 100</span></div>
+        </div>
+        <input class="range" type="range" id="ptRange" min="0" max="100" step="1" value="0" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Position_Taking").Value" />
+        <div class="pt-scale" id="ptScale"></div>
+        <div class="seg pt-presets" id="ptPre"></div>
+        <p class="pt-note">@SharedLocalizer.GetLocalizedHtmlString("Pt_Note")</p>
+        <div class="field">
+            <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("Pt_By_Game")</span>
+            <div class="pt-games" id="ptGames"></div>
+        </div>
+    </div>
+    <div class="d-ft">
+        <button type="button" class="btn" data-close>@SharedLocalizer.GetLocalizedHtmlString("Cancel")</button>
+        <button type="button" class="btn primary" id="ptSave" disabled><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+    </div>
+</aside>
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :memberlogin="memberlogin"
+            :memberwallettransfer="memberwallettransfer"
+            :isLoading="isLoading"
+>
+</dialog2>
+
+@section Scripts
+{
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+        var Transfer_Balance = @Html.Raw(Json.Serialize(ViewBag.Transfer_Balance));
+        var Proceed = @Html.Raw(Json.Serialize(ViewBag.Proceed));
+        var Cancel = @Html.Raw(Json.Serialize(ViewBag.Cancel));
+        var Close = @Html.Raw(Json.Serialize(ViewBag.Close));
+        var Please_Select_Transfer_In_Out = @Html.Raw(Json.Serialize(ViewBag.Please_Select_Transfer_In_Out));
+        var Please_Enter_Valid_Number = @Html.Raw(Json.Serialize(ViewBag.Please_Enter_Valid_Number));
+        var Confirm_Transfer = @Html.Raw(Json.Serialize(ViewBag.Confirm_Transfer));
+        var Are_you_sure = @Html.Raw(Json.Serialize(ViewBag.Are_you_sure));
+        var Yes_Transfer = @Html.Raw(Json.Serialize(ViewBag.Yes_Transfer));
+        var Balance_transfer_successfully = @Html.Raw(Json.Serialize(ViewBag.Balance_transfer_successfully));
+        var Error_Occur = @Html.Raw(Json.Serialize(ViewBag.Error_Occur));
+        var TransferIn = @Html.Raw(Json.Serialize(ViewBag.TransferIn));
+        var TransferOut = @Html.Raw(Json.Serialize(ViewBag.TransferOut));
+        var Error1 = @Html.Raw(Json.Serialize(ViewBag.Error));
+        var Success = @Html.Raw(Json.Serialize(ViewBag.Success));
+        var From = @Html.Raw(Json.Serialize(ViewBag.From));
+        var To = @Html.Raw(Json.Serialize(ViewBag.To));
+        var Add_Agent = @Html.Raw(Json.Serialize(ViewBag.Add_Agent));
+        var Update = @Html.Raw(Json.Serialize(ViewBag.Update));
+        var Agent = @Html.Raw(Json.Serialize(ViewBag.Agent));
+    </script>
+
+    <script>
+        var memberparentid = @Html.Raw(Json.Serialize(S((object)ViewBag.MemberParentId)));
+        var currentUsername = @Html.Raw(Json.Serialize(S((object)ViewBag.CurrentUsername)));
+        var agentpt = @Html.Raw(Json.Serialize(S((object)ViewBag.AgentPT)));
+        var CurrentUserId = @Html.Raw(Json.Serialize(S((object)ViewBag.CurrentUserId)));
+    </script>
+
+    <script src="~/dist/agentAgentIndex.bundle.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        (function () {
+            // ---- date pickers ----
+            ['fromDate', 'toDate'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el && window.flatpickr) { flatpickr(el, { dateFormat: 'Y-m-d', defaultDate: el.value || new Date() }); }
+            });
+
+            // ---- "Update Agent" side panel (Adjust PT) ----
+            var base = @Html.Raw(Json.Serialize(Context.Request.PathBase.Value ?? ""));
+            var L = {
+                noCategories: @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("No_Game_Categories").Value))
+            };
+            var agentPt = @agentPtServer.ToString(inv);                       // this agent's own PT, 0 to 1
+            var maxPt = Math.floor(Math.round(agentPt * 10000) / 100 + 1e-9);   // shown as x / 100; whole percent steps, so the top is rounded down
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function txt(v, fallback) { return (typeof v === 'string' && v) ? v : fallback; }
+            function pct(v) { return Math.round(Number(v) * 10000) / 100; }
+            function byId(id) { return document.getElementById(id); }
+
+            function fail(message) {
+                Swal.fire({ title: txt(window.Error1, 'Error'), text: message, icon: 'error', confirmButtonText: txt(window.Close, 'Close') });
+            }
+
+            var cur = { id: null, busy: false };
+            var inp = byId('ptVal'), rng = byId('ptRange'), saveBtn = byId('ptSave');
+
+            // one place that keeps the number box, the slider and the presets in step
+            function setPt(v, fromTyping) {
+                var n = Number(v);
+                if (isNaN(n) || n < 0) { n = 0; }
+                if (n > maxPt) { n = maxPt; }
+                n = Math.round(n);
+                if (!fromTyping) { inp.value = String(n); }
+                rng.value = n;
+                rng.style.setProperty('--p', (maxPt > 0 ? (n / maxPt * 100) : 0) + '%');
+                var pre = document.querySelectorAll('#ptPre button');
+                for (var i = 0; i < pre.length; i++) { pre[i].classList.toggle('on', Number(pre[i].getAttribute('data-v')) === n); }
+            }
+
+            function buildScaleAndPresets() {
+                var steps = [0, 0.25, 0.5, 0.75, 1];
+                var sc = '', pr = '';
+                steps.forEach(function (k) { sc += '<span>' + esc(Math.round(maxPt * k)) + '</span>'; });
+                var seen = {};
+                steps.slice(1).forEach(function (k) { var v = Math.round(maxPt * k); if (seen[v]) { return; } seen[v] = 1; pr += '<button type="button" data-v="' + esc(v) + '">' + esc(v) + '</button>'; });
+                byId('ptScale').innerHTML = sc;
+                byId('ptPre').innerHTML = pr;
+                rng.max = maxPt;
+                byId('ptMaxLbl').textContent = '/ ' + maxPt;
+            }
+
+            function openPtPanel(btn) {
+                var memberId = btn.getAttribute('data-member-id');
+                var idNum = Number(memberId);
+                cur.id = Number.isSafeInteger(idNum) ? idNum : memberId;
+                cur.busy = false;
+                saveBtn.disabled = true;
+
+                var user = btn.getAttribute('data-user') || btn.getAttribute('data-name') || '';
+                byId('ptAv').textContent = user ? user.charAt(0).toUpperCase() : '?';
+                byId('ptAv').setAttribute('data-username', user);
+                byId('ptUser').textContent = user;
+                byId('ptCode').textContent = btn.getAttribute('data-code') || '';
+                byId('ptGames').innerHTML = '';
+
+                buildScaleAndPresets();
+                setPt(parseFloat(btn.getAttribute('data-pt')) || 0);
+                T1.openDrawer('ptDrawer');
+
+                axios.get(base + '/AgentAgent/GetGameCategories', { params: { memberId: cur.id } })
+                    .then(function (response) {
+                        var cats = response.data.gameCategoryModel || [];
+                        var pkgs = response.data.memberPackageModel || [];
+                        var html = '';
+                        if (cats.length > 0) {
+                            cats.forEach(function (gc) {
+                                var pkg = pkgs.find(function (mp) { return mp.GCategoryId === gc.GCategoryId; });
+                                html += '<div class="pt-g"><span>' + esc(gc.name) + '</span><b>' + esc(pkg ? pct(pkg.agent_PT) : 0) + ' / ' + esc(maxPt) + '</b></div>';
+                            });
+                        } else {
+                            html = '<div class="pt-g none">' + esc(L.noCategories) + '</div>';
+                        }
+                        byId('ptGames').innerHTML = html;
+                        saveBtn.disabled = false;
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        T1.closeDrawer();
+                        fail(txt(window.Error_Occur, 'An error occurred'));
+                    });
+            }
+
+            function savePt() {
+                if (cur.busy || cur.id == null) { return; }
+                var val = parseFloat(inp.value);
+                if (isNaN(val) || val < 0 || val > maxPt || val % 1 !== 0) {
+                    fail(txt(window.Please_Enter_Valid_Number, 'Please enter a valid number'));
+                    return;
+                }
+                cur.busy = true; saveBtn.disabled = true;
+                axios.post(base + '/AgentAgent/UpdateAgent', { memberId: cur.id, adjustmentValue: val / 100 })
+                    .then(function (res) {
+                        if (res.data.success) {
+                            T1.closeDrawer();
+                            Swal.fire({
+                                title: txt(window.Success, 'Success'), text: txt(window.Balance_transfer_successfully, 'Balance updated successfully'),
+                                icon: 'success', confirmButtonText: txt(window.Close, 'Close')
+                            }).then(function () { location.reload(); });
+                        } else {
+                            cur.busy = false; saveBtn.disabled = false;
+                            fail(res.data.message);
+                        }
+                    })
+                    .catch(function (err) { console.error(err); cur.busy = false; saveBtn.disabled = false; fail(txt(window.Error_Occur, 'An error occurred')); });
+            }
+
+            inp.addEventListener('input', function () {
+                var v = inp.value.replace(/[^0-9]/g, '');   // whole numbers only
+                if (v !== inp.value) { inp.value = v; }
+                if ((parseInt(v, 10) || 0) > maxPt) { inp.value = String(maxPt); }
+                setPt(parseInt(inp.value, 10) || 0, true);
+            });
+            rng.addEventListener('input', function () { setPt(rng.value); });
+            saveBtn.addEventListener('click', savePt);
+
+            document.addEventListener('click', function (e) {
+                var t = e.target; if (!t || !t.closest) { return; }
+                var open = t.closest('[data-pt-modal]');
+                if (open) { openPtPanel(open); return; }
+                var pre = t.closest('#ptPre button');
+                if (pre) { setPt(pre.getAttribute('data-v')); }
+            });
+        })();
+    </script>
+}

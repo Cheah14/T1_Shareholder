@@ -1,0 +1,186 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.ReferralListModel;
+
+@{
+    ViewData["Title"] = "Team Report";
+}
+
+@section Stylesheets
+{
+    <style>
+        .table th{
+            text-align: center;
+        }
+        .table td{
+            text-align: center;
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Team_Report")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_Group")", "url": "/ReferralList", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_List")", "url": "/ReferralList/Index", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Team_Report")", "url": "", "isActive": true}]'>
+</bread-crumb>
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-header">
+        <div class="col-12 text-right">
+            <a :href="''"><button type="button" class="btn btn-default" onclick="location.href = document.referrer; return false;"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Register_People")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Deposit_People")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Withdraw_People")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Deposit_Amount") (@Model.BaseCurrencyName)
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Withdraw_Amount") (@Model.BaseCurrencyName)
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Activity_Cash") (@Model.BaseCurrencyName)
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("TR_Rebate") (@Model.BaseCurrencyName)
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>@Model.RegisterPeople</td>
+                                <td>@Model.DepositPeople</td>
+                                <td>@Model.WithdrawPeople</td>
+                                <td id="depositAmount">@Model.DepositAmount</td>
+                                <td id="withdrawAmount">@Model.WithdrawAmount</td>
+                                <td id="bonus">@Model.Bonus</td>
+                                <td id="rebate">@Model.Rebate</td>
+                            </tr>
+                        </tbody>
+                        <thead class="table-primary">
+                            <tr>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Game_Winning") (@Model.BaseCurrencyName)
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Game_Bet") (@Model.BaseCurrencyName)
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Game_PL") (@Model.BaseCurrencyName)
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td id="gameWinning">@Model.GameWinning</td>
+                                <td id="gameBetting">@Model.GameBetting</td>
+                                <td id="gameProfitAndLoss" :style="{ color: getPLColor(@Model.GameProfitAndLoss) }">@Model.GameProfitAndLoss</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts
+{ 
+    <script src="~/dist/referralListTeamReport.bundle.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var depositAmountElement = document.getElementById('depositAmount');
+            var depositAmountValue = depositAmountElement.textContent;
+            var formattedValue = removeTrailingZeros(depositAmountValue);
+            depositAmountElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var withdrawAmountElement = document.getElementById('withdrawAmount');
+            var withdrawAmountValue = withdrawAmountElement.textContent;
+            var formattedValue = removeTrailingZeros(withdrawAmountValue);
+            withdrawAmountElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var bonusElement = document.getElementById('bonus');
+            var bonusValue = bonusElement.textContent;
+            var formattedValue = removeTrailingZeros(bonusValue);
+            bonusElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var rebateElement = document.getElementById('rebate');
+            var rebateValue = rebateElement.textContent;
+            var formattedValue = removeTrailingZeros(rebateValue);
+            rebateElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var gameWinningElement = document.getElementById('gameWinning');
+            var gameWinningValue = gameWinningElement.textContent;
+            var formattedValue = removeTrailingZeros(gameWinningValue);
+            gameWinningElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var gameBettingElement = document.getElementById('gameBetting');
+            var gameBettingValue = gameBettingElement.textContent;
+            var formattedValue = removeTrailingZeros(gameBettingValue);
+            gameBettingElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var gameProfitAndLossElement = document.getElementById('gameProfitAndLoss');
+            var gameProfitAndLossValue = gameProfitAndLossElement.textContent;
+            var formattedValue = removeTrailingZeros(gameProfitAndLossValue);
+            gameProfitAndLossElement.textContent = formattedValue;
+        });
+        function removeTrailingZeros(value) {
+            return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+        }
+    </script>
+}

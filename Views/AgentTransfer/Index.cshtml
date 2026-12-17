@@ -1,0 +1,182 @@
+@model netcore6Project.Models.UserProfileModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Models;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Config;
+@using Microsoft.Extensions.Options;
+@using System.Text.Json
+@inject LocService SharedLocalizer;
+
+@{
+    ViewData["Title"] = "Transfer";
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+        .password-field {
+            position: relative;
+        }
+        .icon-container {
+            position: absolute;
+            top: 50%;
+            right: 10px; 
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+        .field-icon {
+            font-size: 16px;
+            padding-right: 5px;
+        }
+        .icon-container:hover .field-icon {
+            color: #007bff; 
+        }
+    </style>
+}  
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Transfer")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Manage")", "url": "/AgentTransfer", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Transfer")", "url": "/AgentTransfer/Index", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<form asp-action="Index" method="POST" id="Index">
+    <div class="card card-primary card-outline edit-member-page">
+    @* Card Body *@
+        <div class="card-body">
+            <div class="row">
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="row">
+                        <div class="col-sm-12 col-md-6" >
+                            <div class="form-group">
+                                <label for="MobileNo" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("MobileNo") :</label>
+                                <input type="text" class="form-control" maxlength="100" name="MobileNo" id="MobileNo" value="60" placeholder="60" required>               
+                            </div>
+                            <div class="form-group">
+                                <label for="Amount" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("Amount") :</label>
+                                <input type="number" class="form-control" name="Amount" id="Amount" required>
+                                <input type="hidden" name="SecurePin" id="SecurePin" />
+                                <input type="hidden" id="memberid" value="@sessionProfile.MemberId">
+                            </div>
+                            <div class="form-group">
+                                <label for="totalAssetValue" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("Cash_Balance") :</label>
+                                <input type="number" class="form-control" name="totalAssetValue" id="totalAssetValue" value="@Model.memberbalancemodel2.TotalAsset2.ToString("F2")" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn btn-success ml-xs" onclick="confirmSubmit()">
+                            <i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Submit")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{ 
+    <script src="~/dist/agentTransfer.bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        function confirmSubmit() {
+
+    const mobileno = document.getElementById("MobileNo").value.trim();
+    const amount = document.getElementById("Amount").value.trim();
+    const baseUrl = "@Context.Request.PathBase";
+
+    const ConfirmTransfer = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("ConfirmTransfer"))";
+    const EnterSecurePIN = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("EnterSecurePIN"))";
+    const Submit = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Submit"))";
+    const SecurePINrequired = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("SecurePINrequired"))";
+    const Error = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("ErrorPleasefillUsernameAmount"))";
+    const Cancel = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Cancel"))";
+    const Transfer = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Transfer"))";
+
+    const labeltransfer1 = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("labeltransfer1"))";
+    const labeltransfer2 = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("labeltransfer2"))";
+    const labeltransfer3 = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("labeltransfer3"))";
+
+    if (!mobileno || !amount) {
+        Swal.fire(Error, Error, "error");
+        return;
+    }
+
+    // ⭐ Step 1: Show initial confirmation
+    Swal.fire({
+        title: ConfirmTransfer,
+        text: labeltransfer1 + `${amount}`+ labeltransfer2 +`${mobileno}`+ labeltransfer3,
+        icon: "warning",
+        showCancelButton: true,
+        cancelButtonText: Cancel,
+        confirmButtonText: Submit
+    }).then((firstResult) => {
+
+        if (firstResult.isConfirmed) {
+
+            // ⭐ Step 2: Ask for secure PIN
+            Swal.fire({
+                title: EnterSecurePIN,
+                input: "password",
+                inputAttributes: {
+                    maxlength: 10,
+                    autocapitalize: "off",
+                    autocorrect: "off"
+                },
+                showCancelButton: true,
+                cancelButtonText: Cancel,
+                confirmButtonText: Transfer,
+                preConfirm: (pin) => {
+                    if (!pin) {
+                        Swal.showValidationMessage(SecurePINrequired);
+                        return false;
+                    }
+                    return pin;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const pin = result.value;
+
+                    // ⭐ AJAX POST TO CONTROLLER
+                    fetch(`${baseUrl}AgentTransfer/Index`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({
+                            MobileNo: mobileno,
+                            Amount: amount,
+                            SecurePin: pin
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(res => {
+                        if (res.success) {
+                            Swal.fire("Success", "Transfer completed", "success")
+                                .then(() => location.reload());
+                        } else {
+                            Swal.fire("Error", res.message, "error");
+                        }
+                    })
+                    .catch(() => Swal.fire("Error", "Server error", "error"));
+                }
+            });
+
+        }
+
+    });
+
+}
+    </script>
+
+    
+
+}

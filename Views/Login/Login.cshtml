@@ -1,0 +1,191 @@
+@* 261208.r1: login heading changed from X9 to T1. Nothing else changed. *@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@{
+    ViewData["Title"] = "Log In";
+    Layout = null;
+    string Browser = Context.Request.Headers["User-Agent"].ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex"> 
+    <title>AGENT BO - LOGIN</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+        theme: {
+            extend: {
+            fontFamily: {
+                sans: ['Inter', 'system-ui', 'sans-serif'],
+            }
+            }
+        }
+        }
+    </script>
+    </head>
+    <body class="min-h-screen bg-[#0f1117] flex items-center justify-center p-4 sm:p-8 font-sans antialiased text-gray-100">
+
+    <div class="bg-[#1e212b] border border-gray-800 rounded-2xl shadow-2xl shadow-black/50 w-full max-w-[1000px] flex flex-col md:flex-row overflow-hidden relative">
+        
+        <div class="relative w-full md:w-5/12 h-[280px] md:h-auto bg-[#0f1117] overflow-hidden">
+        
+        <img 
+            src="/loginads.jpg" 
+            alt="Agent BO" 
+            class="absolute inset-0 w-full h-full object-cover opacity-100"
+        >
+        
+        <div class="absolute inset-0 bg-gradient-to-b from-[#0f1117]/60 via-transparent to-[#0f1117]/90"></div>
+        
+        
+        <div class="relative h-full flex flex-col justify-end p-8 md:py-12 text-white z-10">
+            
+            <div>
+            <h1 class="text-2xl md:text-4xl font-bold leading-snug mb-3 text-white">
+                @SharedLocalizer.GetLocalizedHtmlString("we_only_win")<br>@SharedLocalizer.GetLocalizedHtmlString("when_you_win")
+            </h1>
+            <p class="text-sm text-gray-400">@SharedLocalizer.GetLocalizedHtmlString("one_vision_one_victory")</p>
+            </div>
+        </div>
+        </div>
+
+        
+        <div class="w-full md:w-7/12 p-8 sm:p-10 lg:p-14 flex flex-col relative justify-center">
+        
+        <div class="max-w-md w-full mx-auto md:mx-0 md:mt-8 md:mb-8">
+            <h2 class="text-2xl font-bold text-white mb-8">T1</h2>
+            <form role="form" method="POST" asp-route="Login" id="LoginInForm" class="space-y-4">
+            @* <form id="loginForm" class="space-y-4">  *@
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1.5 ml-1">@SharedLocalizer.GetLocalizedHtmlString("Username")</label>
+                    <input 
+                    type="text" 
+                    name="Username"
+                    class="w-full bg-[#0f1117] border border-gray-700 focus:border-[#00d9ff] focus:bg-[#13161f] text-white rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-[#00d9ff]/20 outline-none transition-all placeholder-gray-600"
+                    placeholder="@SharedLocalizer.GetLocalizedHtmlString("Enter_username")"
+                    required
+                    >
+                </div>        
+                    
+                    <label class="block text-xs font-semibold text-gray-300 mb-1.5 ml-1">@SharedLocalizer.GetLocalizedHtmlString("Password")</label>
+                    <input 
+                    type="password" 
+                    name="Password"
+                    class="w-full bg-[#0f1117] border border-gray-700 focus:border-[#00d9ff] focus:bg-[#13161f] text-white rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-[#00d9ff]/20 outline-none transition-all placeholder-gray-600"
+                    placeholder="••••••••"
+                    required
+                    id="inputPassword"
+                    >
+                    <input type="hidden" id="ClientIdentifier" name="ClientIdentifier" value="">
+                    <input type="hidden" id="RemoteIPAddr" name="RemoteIPAddr">
+                    <input type="hidden" id="RemoteAgent" name="RemoteAgent">
+                    <input type="hidden" id="RemoteLocation" name="RemoteLocation">
+                    <input type="hidden" id="RemoteCordinate" name="RemoteCordinate">
+                    <input type="hidden" id="RemoteTimezone" name="RemoteTimezone">
+                    <input type="hidden" id="RemoteISP" name="RemoteISP">
+
+                <button 
+                    type="submit"
+                    class="w-full bg-[#00d9ff] hover:bg-[#00bce6] text-[#0f1117] rounded-lg py-3.5 mt-8 text-sm font-bold transition-colors shadow-lg shadow-[#00d9ff]/20"
+                >
+                    @SharedLocalizer.GetLocalizedHtmlString("lbl_login")
+                </button>
+            </form>  
+            </div>  
+        </div>
+        </div>
+    </div>
+
+    <script>
+        const protocol = "@Context.Request.Scheme";
+        const controllerName = '@ViewContext.RouteData.Values["Controller"].ToString().ToLower()';
+        const actionName = '@ViewContext.RouteData.Values["Action"].ToString().ToLower()';
+        const baseUrl = "@Context.Request.PathBase";
+        const host = "@Context.Request.Host";
+        const queryStr = '@Context.Request.Query["actionType"]';
+    </script>
+    <script src="~/dist/main.bundle.js" asp-append-version="true"></script>
+    <script src="~/dist/login.bundle.js"></script>
+    <script type="text/javascript" src="https://openfpcdn.io/fingerprintjs/v3/iife.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://openfpcdn.io/fingerprintjs/v3/iife.min.js"></script>
+    <script type="text/javascript">
+        const fpPromise = FingerprintJS.load();
+
+        fpPromise
+            .then(fp => fp.get())
+            .then(result => {
+                document.getElementById('ClientIdentifier').value = result.visitorId;
+                console.log(result.visitorId)
+            })
+    </script>
+    @* <script>
+        $(document).ready(function() {
+
+            async function initializeInfo() {
+                return new Promise((resolve, reject) => {
+                    // Get IP info
+                    $.get("https://ipinfo.io?token=68fcec036b636e", (resp) => {
+                        const ip_info = resp;
+                        // ip_info.ip, ip_info.postal, ip_info.city, ip_info.region, ip_info.country, ip_info.loc, ip_info.timezone, ip_info.org
+
+                        // Get fingerprint
+                        FingerprintJS.load().then(fp => {
+                            fp.get().then(result => {
+                                const fingerprint = result.visitorId;
+
+                                // Fill hidden fields
+                                $('#ClientIdentifier').val(fingerprint);
+                                $('#RemoteIPAddr').val(ip_info.ip || '');
+                                $('#RemoteAgent').val(navigator.userAgent || '');
+                                $('#RemoteLocation').val(`${ip_info.postal} ${ip_info.city} ${ip_info.region} ${ip_info.country}` || '');
+                                $('#RemoteCordinate').val(ip_info.loc || '');
+                                $('#RemoteTimezone').val(ip_info.timezone || '');
+                                $('#RemoteISP').val(ip_info.org || '');
+
+                                resolve();
+                            });
+                        });
+                    }).fail((err) => reject(err));
+                });
+            }
+
+            $('#LoginInForm').on('submit', async function(e) {
+                e.preventDefault(); // prevent submit until info ready
+                await initializeInfo();
+                this.submit(); // submit form after info ready
+            });
+
+        });
+    </script> *@
+    
+    @{
+        if (TempData.ContainsKey("SUCCESS"))
+        {
+            <script>
+                alert('@TempData["SUCCESS"]')
+                @TempData.Remove("SUCCESS");
+            </script>
+        }
+        if (TempData.ContainsKey("ERROR"))
+        {
+            <script>
+                alert('@TempData["ERROR"]')
+                @TempData.Remove("ERROR");
+            </script>
+        }
+        if (TempData.ContainsKey("WARNING"))
+        {
+            <script>
+                alert('@TempData["WARNING"]')
+                @TempData.Remove("WARNING");
+            </script>
+        }
+    } 
+
+</body>
+</html>

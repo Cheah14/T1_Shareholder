@@ -1,0 +1,110 @@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@model netcore6Project.Models.ReferralSettingModel;
+
+@{
+    ViewData["Title"] = "Index Referral Setting";  
+}
+
+@section Stylesheets
+{
+    <style>
+        .addnew{
+            margin-left: 10px;
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Referral_Setting")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_Group")", "url": "/ReferralSetting", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Referral_Setting")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-6 col-md-3">
+                <label for="Name">@SharedLocalizer.GetLocalizedHtmlString("Name") :</label>
+                <select ref="name" class="form-control">
+                    <option value="">-</option>                  
+                    @foreach(var item in Model.referralSettingModel)
+                    {
+                        <option value="@item.Name">@item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Status">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                <select ref="isActive" class="form-control">
+                    <option value="">-</option>
+                    <option value="1">@SharedLocalizer.GetLocalizedHtmlString("Active")</option>
+                    <option value="0">@SharedLocalizer.GetLocalizedHtmlString("Inactive")</option>
+                </select>
+            </div>    
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+                <a :href="BASE_URL + '/ReferralSetting/Insert/'" target="_blank" rel="noopener noreferrer" v-on:click="redirectToInsertPage()" class="btn btn-primary addnew"><i class="fas fa-plus"></i> @SharedLocalizer.GetLocalizedHtmlString("Add_New")</a>
+            </div> 
+        </div><br>
+
+        <div class="row mt-3">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "ReferralRank": "@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank")",
+                                                            "Name": "@SharedLocalizer.GetLocalizedHtmlString("Name")",
+                                                            "Req_ReferralCnt": "@SharedLocalizer.GetLocalizedHtmlString("Required_Direct_Downline")",
+                                                            "Req_DownlineCnt": "@SharedLocalizer.GetLocalizedHtmlString("Required_DownLine_Count")",
+                                                            "Req_ActiveAccountOnly": "@SharedLocalizer.GetLocalizedHtmlString("Required_Active_Account_Only")",
+                                                            "L1_Rate": "@SharedLocalizer.GetLocalizedHtmlString("I_Gaming")",
+                                                            "L2_Rate": "@SharedLocalizer.GetLocalizedHtmlString("Level2")",
+                                                            "L3_Rate": "@SharedLocalizer.GetLocalizedHtmlString("Level3")",
+                                                            "IsActive": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")" }'>
+                                                    
+                <v-server-table :columns="comColumns(true,['ReferralRank', 'L2_Rate', 'L3_Rate'])" :options="options" ref="datatable">
+                    <template slot="IsActive" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-if="row.IsActive === 'True'">@SharedLocalizer.GetLocalizedHtmlString("Active")</span>
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("Inactive")</span>
+                    </template>
+                    <template slot="L1_Rate" slot-scope="{ row }">
+                        <div>@SharedLocalizer.GetLocalizedHtmlString("Level1Rate"): {{ removeRefLevel1(row.L1_Rate) }}%</div>
+                        <div>@SharedLocalizer.GetLocalizedHtmlString("Level2Rate"): {{ removeRefLevel2(row.L2_Rate) }}%</div>
+                        <div>@SharedLocalizer.GetLocalizedHtmlString("Level3Rate"): {{ removeRefLevel2(row.L3_Rate) }}%</div>
+                    </template>
+                    <template slot="Req_ActiveAccountOnly" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor2(row.Req_ActiveAccountOnly) }" v-if="row.Req_ActiveAccountOnly === 'True'">@SharedLocalizer.GetLocalizedHtmlString("ActiveAccountOnly")</span>
+                        <span :style="{ color: getStatusColor2(row.Req_ActiveAccountOnly) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("InactiveAccountOnly")</span>
+                    </template>
+                    <template slot="Actions" slot-scope="{ row }">
+                        <a class="btn btn-warning" v-on:click="redirectToEditPage(row.ReferralRank)"><i class="fas fa-edit"></i> @SharedLocalizer.GetLocalizedHtmlString("Edit")</a>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts
+{
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script src="~/dist/referralSettingIndex.bundle.js"></script>
+}
+

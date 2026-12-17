@@ -1,0 +1,49 @@
+[v-cloak] > * { display:none }
+
+[v-cloak]::before { content: "loading…" }
+
+.asterisk {
+    color:red;
+    font-size: 18px;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: searchfield-cancel-button;
+}
+
+.hidden-field {
+    display: none;
+}
+
+.VueTables__search-field {
+    display: none;
+}
+
+.ml-2 {
+    margin-left: 2px;
+}
+
+.VuePagination__pagination-item page-item.active > li.active {
+    color: grey;
+    background: grey;
+}
+
+.table-responsive .table {
+    max-width: none;
+}
+
+.w-200 {
+    width: 250px !important;
+}
+
+.ml-10 {
+    margin-left: 6rem !important;
+}
+
+.card-hide {
+    display: none !important;
+}
+
+.td-font-red {
+    color: red;
+}

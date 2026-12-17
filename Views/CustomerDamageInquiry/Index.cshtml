@@ -1,0 +1,324 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberReportModel;
+
+@{
+    ViewData["Title"] = "Index Member Report";
+ 
+}
+@section Stylesheets
+{ 
+}
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Member_Report")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "/MemberReport", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Member_Report")", "url": "", "isActive": true}]'
+>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-6 col-md-3">
+                <label for="Username">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                <input type="text" ref="username" name="Username" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Username")' value="" class="form-control" />
+                <input type="hidden" name="Username" value="Username" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="downline">@SharedLocalizer.GetLocalizedHtmlString("Account_Range") :</label>
+                <select ref="downline" class="form-control">
+                    <option value="">-</option>
+                    <option value="-1">@SharedLocalizer.GetLocalizedHtmlString("This_User")</option>
+                    <option value="1">@SharedLocalizer.GetLocalizedHtmlString("Lvl_1_downline")</option>
+                    <option value="2">@SharedLocalizer.GetLocalizedHtmlString("Lvl_2_downline")</option>
+                    <option value="3">@SharedLocalizer.GetLocalizedHtmlString("Lvl_3_downline")</option>
+                </select>
+            </div> 
+            <div class="form-group col-12 col-md-3">
+            <label for="FromDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_Begin_Date") :</label>
+            <date-picker-from-date ref="datepickerfromdate"></date-picker-from-date>
+            </div>
+            <div class="form-group col-12 col-md-3">
+                <label for="ToDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_End_Date") :</label>
+                <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+
+        <div class="row mt-3 table-container">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "MemberId": "@SharedLocalizer.GetLocalizedHtmlString("MemberId")",
+                                                            "Username": "@SharedLocalizer.GetLocalizedHtmlString("Username")", 
+                                                            "TotalCustomerDamage": "@SharedLocalizer.GetLocalizedHtmlString("Total_CustomerDamage")",
+                                                            "TotalDeposit": "@SharedLocalizer.GetLocalizedHtmlString("Total_CDeposit")",
+                                                            "TotalWithdraw": "@SharedLocalizer.GetLocalizedHtmlString("Total_CWithdraw")",
+                                                            "TotalWithdrawFee": "@SharedLocalizer.GetLocalizedHtmlString("Total_WithdrawFee")",
+                                                            "BankDeposit": "@SharedLocalizer.GetLocalizedHtmlString("Bank_DepositC")",
+                                                            "TotalManualTransferIn": "@SharedLocalizer.GetLocalizedHtmlString("Total_ManualTransferIn")",
+                                                            "TotalManualTransferOut": "@SharedLocalizer.GetLocalizedHtmlString("Total_ManualTransferOut")"
+                                                           }'>
+                <v-server-table :columns="comColumns(true, ['MemberId'])" :options="options" ref="datatable">
+                    <template slot="Username" slot-scope="{ row }">
+                        <a href="#" v-text="row.Username" v-on:click="userDetail(row.MemberId)"></a>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog-modal :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'>
+    <template slot="body">
+        <div class="row">
+            <div class="col-3">
+                <div class="card card-no-border">
+                    <div class="card-body">
+                        <div v-if="isLoading">
+                            <clip-loader :loading="isLoading" size="200px"></clip-loader>
+                        </div>
+                        <div class="form-group" >
+                            <div>
+                                <span v-if="memberlist.loginUsername"><label>@SharedLocalizer.GetLocalizedHtmlString("Username") : {{memberlist.loginUsername}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Username") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.referralCode"><label>@SharedLocalizer.GetLocalizedHtmlString("Referral_Code") : {{memberlist.referralCode}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Referral_Code") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.registerIP"><label>@SharedLocalizer.GetLocalizedHtmlString("Register_IP") : {{memberlist.registerIP}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Register_IP") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.recentActiveIP"><label>@SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP") : {{memberlist.recentActiveIP}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.registerLocation"><label>@SharedLocalizer.GetLocalizedHtmlString("Register_Location") : {{memberlist.registerLocation}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Register_Location") : -</label></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="card card-no-border">
+                    <div class="card-body">
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.fullName"><label>@SharedLocalizer.GetLocalizedHtmlString("Full_Name") : {{memberlist.fullName}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Full_Name") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.referralRank"><label>@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank") : LV{{memberlist.referralRank}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.memberRank"><label>@SharedLocalizer.GetLocalizedHtmlString("Member_Rank") : VIP{{memberlist.memberRank}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Member_Rank") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.emailAddr"><label>@SharedLocalizer.GetLocalizedHtmlString("Email_Address") : {{memberlist.emailAddr}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Email_Address") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.mobileNo"><label>@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number") : {{memberlist.mobileNo}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number") : -</label></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="card card-no-border">
+                    <div class="card-body">
+                        <div class="form-group">
+                                <div>
+                                <span v-if="memberlist.isEnableLogin === true"><label >@SharedLocalizer.GetLocalizedHtmlString("Allow_Login") : </label> <label :style="{ color: getEnable1(memberlist.isEnableLogin) }"> @SharedLocalizer.GetLocalizedHtmlString("Enable")</label></span>
+                                <span v-else-if="memberlist.isEnableLogin === false"><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Login") : </label> <label :style="{ color: getEnable1(memberlist.isEnableLogin) }"> @SharedLocalizer.GetLocalizedHtmlString("Disable")</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Login") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                                <div>
+                                <span v-if="memberlist.isEnableGame === true"><label >@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game") : </label> <label :style="{ color: getEnable2(memberlist.isEnableGame) }"> @SharedLocalizer.GetLocalizedHtmlString("Enable")</label></span>
+                                <span v-else-if="memberlist.isEnableGame === false"><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game") : </label> <label :style="{ color: getEnable2(memberlist.isEnableGame) }"> @SharedLocalizer.GetLocalizedHtmlString("Disable")</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.isEnableReferral === true "><label >@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral") : </label> <label :style="{ color: getEnable3(memberlist.isEnableReferral) }"> @SharedLocalizer.GetLocalizedHtmlString("Enable")</label></span>
+                                <span v-else-if="memberlist.isEnableReferral === false"><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral") : </label> <label :style="{ color: getEnable3(memberlist.isEnableReferral) }"> @SharedLocalizer.GetLocalizedHtmlString("Disable")</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.status === 'A'"><label >@SharedLocalizer.GetLocalizedHtmlString("Status") : </label> <label :style="{ color: getStatusColor2(memberlist.status) }"> @SharedLocalizer.GetLocalizedHtmlString("Active")</label></span>
+                                <span v-else-if="memberlist.status === 'X'"><label>@SharedLocalizer.GetLocalizedHtmlString("Status") : </label> <label :style="{ color: getStatusColor2(memberlist.status) }"> @SharedLocalizer.GetLocalizedHtmlString("Inactive")</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Status") : -</label></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="card card-no-border">
+                    <div class="card-body">
+                        <div class="form-group">
+                                <div>
+                                <span v-if="memberlist.dateRegister === '0001-01-01T00:00:00'"><label>@SharedLocalizer.GetLocalizedHtmlString("Register_Date") : -</label></span>
+                                <span v-else-if="memberlist.dateRegister"><label>@SharedLocalizer.GetLocalizedHtmlString("Register_Date") : {{memberlist.dateRegister.replace('T', ' ')}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Register_Date") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.dateLastLogin === '0001-01-01T00:00:00'"><label>@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date") : -</label></span>
+                                <span v-else-if="memberlist.dateLastLogin"><label>@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date") : {{memberlist.dateLastLogin.replace('T', ' ')}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.directUpline"><label>@SharedLocalizer.GetLocalizedHtmlString("Upline_Name") : {{memberlist.directUpline}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Upline_Name") : -</label></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div>
+                                <span v-if="memberlist.adminRemark"><label>@SharedLocalizer.GetLocalizedHtmlString("Remark") : {{memberlist.adminRemark}}</label></span>
+                                <span v-else><label>@SharedLocalizer.GetLocalizedHtmlString("Remark") : -</label></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-border" v-if="memberlist.memberwalletModel && memberlist.memberwalletModel.length > 0">
+                        <thead>
+                            <tr>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Member_ID")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Account_Number")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Account_Name")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Bank_Name")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Bank_Description")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Name")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Description")
+                                </th>
+                                <th>
+                                    @SharedLocalizer.GetLocalizedHtmlString("Status")
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="m in memberlist.memberwalletModel">
+                                <td>{{ m.memberId }}</td>
+                                <td>{{ m.accNo }}</td>
+                                <td>{{ m.accName }}</td>
+                                <td>
+                                <span v-if="m.lastTransDate === '0001-01-01T00:00:00'">-</span>
+                                <span v-else-if="m.lastTransDate">{{m.lastTransDate.replace('T', ' ')}}</span>
+                                <span v-else>-</span>
+                                </td>
+                                <td>
+                                <span v-if="m.lastTransAmt === ''">-</span>
+                                <span v-else-if="m.lastTransAmt">{{m.lastTransAmt}}</span>
+                                <span v-else>-</span>
+                                </td>
+                                <td>{{ m.bankName }}</td>
+                                <td>{{ m.bankDescr }}</td>
+                                <td>{{ m.walletMode }}</td>
+                                <td>{{ m.walletModeName }}</td>
+                                <td>{{ m.walletModeDescr }}</td>
+                                <td>
+                                <span :style="{ color: getStatusColor1(m.status) }" v-if="m.status === 'A'">@SharedLocalizer.GetLocalizedHtmlString("Active")</span>
+                                <span :style="{ color: getStatusColor1(m.status) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("Inactive")</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else><span><label>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</label></span></div>
+                </div>
+            </div>
+        </div><br>
+        <template>
+            <div class="row">
+            <div class="col-6">
+                <h6>@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")</h6>
+                <currencytable :items="memberlist.memberbalanceModel" />
+            </div>
+            </div>
+        </template>
+    </template>
+<template slot="footer">
+</template>
+</dialog-modal>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+    <script src="~/dist/customerDamageInquiryIndex.bundle.js"></script>
+}

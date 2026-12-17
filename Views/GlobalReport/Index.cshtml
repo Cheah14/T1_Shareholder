@@ -1,0 +1,105 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.GlobalReportModel;
+
+@{
+    ViewData["Title"] = "Index Global Report";
+}
+
+@section Stylesheets
+{
+    <style>
+        .unbold-label {
+            font-weight: normal !important;
+        }
+        .space {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 10px;
+            padding-bottom: 2px;
+        }
+        .downspace {
+            padding-top: 30px;
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Global_Report")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "/GlobalReport", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Global_Report")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+    <div class="row space">
+        @{
+            string formattedBalance = Model.WalletBalance.ToString();
+            string trimmedBalance = System.Text.RegularExpressions.Regex.Replace(formattedBalance, @"(\.\d*?[1-9])?0+$|\.0*$", "$1");
+        }
+        <label class="unbold-label">@SharedLocalizer.GetLocalizedHtmlString("Member_USD") @trimmedBalance@SharedLocalizer.GetLocalizedHtmlString("Other_Wallet_Balance")</label>&nbsp;&nbsp; 
+        <pop-up-currency-noid 
+            view='@SharedLocalizer.GetLocalizedHtmlString("View_Details")'
+            currency='@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")'
+            nocurrency='@SharedLocalizer.GetLocalizedHtmlString("No_Currency")'>
+        </pop-up-currency-noid>
+    </div>
+    <div class="row space">
+        <div class="form-group col-12 col-md-3">
+            <label for="FromDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_Begin_Date") :</label>
+            <date-picker-from-date ref="datepickerfromdate"></date-picker-from-date>
+        </div>
+        <div class="form-group col-12 col-md-3">
+            <label for="ToDate1">@SharedLocalizer.GetLocalizedHtmlString("Filter_Date_End_Date") :</label>
+            <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+        </div> 
+        
+        <div class="col-12 text-right downspace">
+            <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+            <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+        </div> 
+    </div></br>
+
+    <reporttable    :model-data='modelData'
+                    registerrealname='@SharedLocalizer.GetLocalizedHtmlString("Register_RealName")'
+                    historyregisterpeople='@SharedLocalizer.GetLocalizedHtmlString("History_RegisterPeople")'
+                    historyrealnameregister='@SharedLocalizer.GetLocalizedHtmlString("History_RealNameRegister")'
+                    registerpeople='@SharedLocalizer.GetLocalizedHtmlString("Register_People")'
+                    realnameregisterpeople='@SharedLocalizer.GetLocalizedHtmlString("Real_Name_People")'
+                    game='@SharedLocalizer.GetLocalizedHtmlString("Game")'
+                    gameprofitloss='@SharedLocalizer.GetLocalizedHtmlString("Game_PL_USDT")'
+                    gamebetting='@SharedLocalizer.GetLocalizedHtmlString("Game_Betting")'
+                    gamewinning='@SharedLocalizer.GetLocalizedHtmlString("Game_Wiining")'
+                    gameplrate='@SharedLocalizer.GetLocalizedHtmlString("Game_PL_Rate")'
+                    cryptotransfer='@SharedLocalizer.GetLocalizedHtmlString("Crypto_transfer")'
+                    cryptodeposit='@SharedLocalizer.GetLocalizedHtmlString("Crypto_Deposit")'
+                    cryptowithdraw='@SharedLocalizer.GetLocalizedHtmlString("Crypto_Withdraw")'
+                    cryptotransferfee='@SharedLocalizer.GetLocalizedHtmlString("Crypto_TransferFee")'
+                    cryptodepositpeople='@SharedLocalizer.GetLocalizedHtmlString("Crypto_DepositPeople")'
+                    cryptowithdrawpeople='@SharedLocalizer.GetLocalizedHtmlString("Crypto_WithdrawPeople")'
+                    othertransfer='@SharedLocalizer.GetLocalizedHtmlString("Other_Transfer")'
+                    bankdeposit='@SharedLocalizer.GetLocalizedHtmlString("Bank_Deposit")'
+                    bankwithdraw='@SharedLocalizer.GetLocalizedHtmlString("Bank_Withdraw")'
+                    bankdepositpeople='@SharedLocalizer.GetLocalizedHtmlString("Bank_DepositPeople")'
+                    bankwithdrawpeople='@SharedLocalizer.GetLocalizedHtmlString("Bank_WithdrawPeople")'
+                    firstcharge='@SharedLocalizer.GetLocalizedHtmlString("First_Charge")'
+                    firstchargeusdt='@SharedLocalizer.GetLocalizedHtmlString("First_Charge_USDT")'
+                    secondchargeusdt='@SharedLocalizer.GetLocalizedHtmlString("Second_Charge_USDT")'
+                    thirdchargeusdt='@SharedLocalizer.GetLocalizedHtmlString("Third_Charge_USDT")'
+                    firstchargepeople='@SharedLocalizer.GetLocalizedHtmlString("First_ChargePeople")'
+                    secondchargepeople='@SharedLocalizer.GetLocalizedHtmlString("Second_ChargePeople")'
+                    thirdchargepeople='@SharedLocalizer.GetLocalizedHtmlString("Third_ChargePeople")'
+                    bonusrebate='@SharedLocalizer.GetLocalizedHtmlString("Bonus_Rebate")'
+                    bonus='@SharedLocalizer.GetLocalizedHtmlString("Bonus_USDT")'
+                    rebate='@SharedLocalizer.GetLocalizedHtmlString("Rebate_USDT")'
+                    bonuspeople='@SharedLocalizer.GetLocalizedHtmlString("Bonus_People")'
+                    manualtransfer='@SharedLocalizer.GetLocalizedHtmlString("Manual_IncreaseDecrease")'
+                    manualincrease='@SharedLocalizer.GetLocalizedHtmlString("Manual_Increase_USDT")'
+                    manualdecrease='@SharedLocalizer.GetLocalizedHtmlString("Manual_Decrease_USDT")'
+                    manualincreasepeople='@SharedLocalizer.GetLocalizedHtmlString("Manual_IncreasePeople")'
+                    manualdecreasepeople='@SharedLocalizer.GetLocalizedHtmlString("Manual_DecreasePeople")'>
+    </reporttable>
+
+@section Scripts
+{ 
+    <script src="~/dist/globalReportIndex.bundle.js"></script>
+}

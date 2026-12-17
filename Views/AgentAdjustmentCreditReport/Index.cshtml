@@ -1,0 +1,305 @@
+@* 261208.r10: all visible text localized (Added, Deducted, Net, Show, side box, ratio line, wallet hint, invalid-date message). Previous = r9 (in previous/).
+   261208.r9: AgentAdjustmentCreditReport/Index (Agent Credit Transaction Report) in the T1 design. Layout = _LayoutT1.
+   Built from the designer's wallet-transfer-log.html (period bar + log + side summary), because no credit-transaction.html was sent.
+   Needs wwwroot/css/t1-list.css (r5) and wwwroot/css/t1-wallet.css (r8). No new CSS file.
+   Same form fields (fromDate, toDate, GET to Index), same globals (localizedText1/2, memberIdFromController, dateChange, formatDate), same bundle.
+   Added / Deducted is decided by the SIGN of Amount (positive = added, negative = deducted). The figures and the side box are counted from the rows on the page. *@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@using System.Globalization
+@model netcore6Project.Models.AgentAdjustmentCreditModel;
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Agent_Credit_Transaction_Report").Value;
+
+    var inv = CultureInfo.InvariantCulture;
+    Func<object, string> S = o => o?.ToString() ?? "";
+
+    List<T> OrEmpty<T>(IEnumerable<T> items) => items?.ToList() ?? new List<T>();
+    var rows = OrEmpty(Model.agentAdjustmentCreditListModel);
+
+    string fromText = Model.SearchFromDate ?? DateTime.Now.ToString("yyyy-MM-dd");
+    string toText = Model.SearchToDate ?? DateTime.Now.ToString("yyyy-MM-dd");
+
+    decimal amtAdd = 0m, amtDed = 0m;
+    foreach (var c in rows)
+    {
+        decimal a = Convert.ToDecimal(c.Amount ?? 0);
+        if (a > 0m) { amtAdd += a; } else if (a < 0m) { amtDed += Math.Abs(a); }
+    }
+    decimal amtNet = amtAdd - amtDed;
+    string netTone = amtNet < 0 ? "neg" : "pos";
+    decimal movement = amtAdd + amtDed;
+    string addPct = movement > 0 ? (amtAdd / movement * 100m).ToString("0", inv) : "0";
+    string dedPct = movement > 0 ? (amtDed / movement * 100m).ToString("0", inv) : "0";
+    Func<decimal, string> money = v => v.ToString(Define.DateFormat.MONEY);
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/t1-wallet.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="t1-stack">
+
+    @* ===== figures ===== *@
+    <section class="card band rise" style="--i:0">
+        <div><div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Transaction")</span><i class="ph ph-receipt"></i></div><div class="v" data-count="@rows.Count">@rows.Count</div></div>
+        <div><div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Credit_Added")</span><i class="ph ph-arrow-down-left"></i></div><div class="v">@money(amtAdd)</div></div>
+        <div><div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Credit_Deducted")</span><i class="ph ph-arrow-up-right"></i></div><div class="v">@money(amtDed)</div></div>
+        <div><div class="top"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Wallet_Net")</span><i class="ph ph-coins"></i></div><div class="v @netTone">@money(amtNet)</div></div>
+    </section>
+
+    @* ===== period ===== *@
+    <section class="card tb rise" style="--i:1">
+        <div class="per">
+            <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Period")</span>
+            <div class="seg" id="per">
+                <button type="button" data-v="0">@SharedLocalizer.GetLocalizedHtmlString("Today")</button>
+                <button type="button" data-v="-1">@SharedLocalizer.GetLocalizedHtmlString("Yesterday")</button>
+                <button type="button" data-v="7">@SharedLocalizer.GetLocalizedHtmlString("This_Week")</button>
+                <button type="button" data-v="-7">@SharedLocalizer.GetLocalizedHtmlString("Last_Week")</button>
+                <button type="button" data-v="30">@SharedLocalizer.GetLocalizedHtmlString("This_Month")</button>
+                <button type="button" data-v="-30">@SharedLocalizer.GetLocalizedHtmlString("Last_Month")</button>
+            </div>
+        </div>
+        <form method="get" asp-action="Index" class="tb-row" id="searchForm">
+            <div class="field">
+                <label for="fromDate">@SharedLocalizer.GetLocalizedHtmlString("Date_From")</label>
+                <div class="with-ico"><i class="ph ph-calendar-blank"></i>
+                    <input type="text" name="fromDate" id="fromDate" class="input" autocomplete="off" value="@fromText" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="toDate">@SharedLocalizer.GetLocalizedHtmlString("Date_To")</label>
+                <div class="with-ico"><i class="ph ph-calendar-blank"></i>
+                    <input type="text" name="toDate" id="toDate" class="input" autocomplete="off" value="@toText" />
+                </div>
+            </div>
+            <div class="field wide">
+                <label for="dir">@SharedLocalizer.GetLocalizedHtmlString("Credit_Show")</label>
+                <div class="select">
+                    <select id="dir">
+                        <option value="">@SharedLocalizer.GetLocalizedHtmlString("All")</option>
+                        <option value="in">@SharedLocalizer.GetLocalizedHtmlString("Credit_Added")</option>
+                        <option value="out">@SharedLocalizer.GetLocalizedHtmlString("Credit_Deducted")</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grow"></div>
+            <a class="btn line" asp-controller="AgentAdjustmentCreditReport" asp-action="Index"><i class="ph ph-arrow-counter-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Reset")</a>
+            <button type="submit" class="btn primary"><i class="ph ph-magnifying-glass"></i>@SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+        </form>
+    </section>
+
+    <div class="grid2">
+
+        @* ===== log ===== *@
+        <section class="card log rise" style="--i:2">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Agent_Credit_Transaction_Report")</div>
+                <span class="count" id="logCount">@rows.Count</span>
+                <div class="tools"><span class="pill">@fromText &rarr; @toText</span></div>
+            </div>
+
+            @if (rows.Count > 0)
+            {
+                int seq = 0;
+                <div class="tbl-wrap" id="logWrap">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th class="c">@SharedLocalizer.GetLocalizedHtmlString("Seq1")</th>
+                                <th>@SharedLocalizer.GetLocalizedHtmlString("DateTime")</th>
+                                <th>@SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr")</th>
+                                <th>@SharedLocalizer.GetLocalizedHtmlString("Description")</th>
+                                <th class="r">@SharedLocalizer.GetLocalizedHtmlString("Amount")</th>
+                                <th>@SharedLocalizer.GetLocalizedHtmlString("Ref_No")</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logBody">
+                            @foreach (var credit in rows)
+                            {
+                                seq++;
+                                decimal rowAmt = Convert.ToDecimal(credit.Amount ?? 0);
+                                string dir = rowAmt > 0m ? "in" : rowAmt < 0m ? "out" : "";
+                                string amtCls = dir == "in" ? "amt-in" : dir == "out" ? "amt-out" : "";
+                                string amtText = credit.Amount?.ToString(Define.DateFormat.MONEY) ?? "0.00";
+                                string when = credit.DateCreate?.ToString(Define.DateFormat.DATETIME) ?? "";
+                                <tr data-dir="@dir">
+                                    <td class="c m dim">@seq</td>
+                                    <td class="m dim">@when</td>
+                                    <td><span class="pill">@credit.TransTypeDescr</span></td>
+                                    <td>@credit.Description</td>
+                                    <td class="r m @amtCls">@amtText</td>
+                                    <td class="m dim">@credit.TransId</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @* shown when there are no rows, or when the Show box hides every row *@
+            <div class="void" id="logVoid" style="border-top:1px solid var(--line)" hidden="@(rows.Count > 0)">
+                <div class="vi"><i class="ph ph-receipt"></i></div>
+                <b>@SharedLocalizer.GetLocalizedHtmlString("No_Record")</b>
+                <button type="button" class="btn sm" id="wider"><i class="ph ph-calendar-blank"></i>@SharedLocalizer.GetLocalizedHtmlString("This_Month")</button>
+            </div>
+        </section>
+
+        <aside class="split">
+            @* ===== added and deducted ===== *@
+            <section class="card rise" style="--i:3">
+                <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Credit_Added_Deducted")</div></div>
+                <div class="c-bd" style="display:flex;flex-direction:column;gap:14px">
+                    <div class="io">
+                        <div class="in"><span class="k"><i class="ph ph-arrow-down-left"></i>@SharedLocalizer.GetLocalizedHtmlString("Credit_Added")</span><b>@money(amtAdd)</b></div>
+                        <div class="out"><span class="k"><i class="ph ph-arrow-up-right"></i>@SharedLocalizer.GetLocalizedHtmlString("Credit_Deducted")</span><b>@money(amtDed)</b></div>
+                    </div>
+                    <div class="ratio" role="img">
+                        <span class="r-in" style="width:@(addPct)%"></span><span class="r-out" style="width:@(dedPct)%"></span>
+                    </div>
+                    <div class="ratio-l"><span>@addPct% @SharedLocalizer.GetLocalizedHtmlString("Credit_Added")</span><span>@dedPct% @SharedLocalizer.GetLocalizedHtmlString("Credit_Deducted")</span></div>
+                    <div class="net-row"><span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Wallet_Net")</span><b class="@netTone">@money(amtNet)</b></div>
+                </div>
+            </section>
+
+            <section class="card rise" style="--i:4">
+                <div class="c-bd" style="display:flex;flex-direction:column;gap:12px">
+                    <div class="hint"><i class="ph ph-arrows-clockwise"></i><div><p>@SharedLocalizer.GetLocalizedHtmlString("Wallet_Hint_Convert")</p><a asp-controller="AgentConvert" asp-action="Index">@SharedLocalizer.GetLocalizedHtmlString("Convert")<i class="ph ph-arrow-right"></i></a></div></div>
+                    <div class="hint"><i class="ph ph-arrows-left-right"></i><div><p>@SharedLocalizer.GetLocalizedHtmlString("Credit_Hint_Wallet")</p><a asp-controller="AgentWalletTransferLog" asp-action="Index">@SharedLocalizer.GetLocalizedHtmlString("Wallet_Transfer_Log_Report")<i class="ph ph-arrow-right"></i></a></div></div>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :isLoading="isLoading"
+>
+</dialog2>
+
+@section Scripts
+{
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script>
+        var TXT_INVALID_DATE = @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Invalid_Date_Selection").Value));
+        var memberIdFromController = @Html.Raw(Json.Serialize(S((object)ViewBag.MemberId)));
+    </script>
+
+    <script src="~/dist/agentAdjustmentReport.bundle.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        // ---- date pickers ----
+        var fpFrom = null, fpTo = null;
+        if (window.flatpickr) {
+            fpFrom = flatpickr(document.getElementById('fromDate'), { dateFormat: 'Y-m-d', defaultDate: document.getElementById('fromDate').value || new Date() });
+            fpTo = flatpickr(document.getElementById('toDate'), { dateFormat: 'Y-m-d', defaultDate: document.getElementById('toDate').value || new Date() });
+        }
+
+        function formatDate(date) {
+            // yyyy-MM-dd
+            var month = (date.getMonth() + 1).toString().padStart(2, '0');
+            var day = date.getDate().toString().padStart(2, '0');
+            return date.getFullYear() + '-' + month + '-' + day;
+        }
+
+        function dateChange(value) {
+            var today = new Date();
+            var fromDate, toDate;
+
+            switch (value) {
+                case '0': // Today
+                    fromDate = new Date(today);
+                    toDate = new Date(today);
+                    break;
+                case '-1': // Yesterday
+                    fromDate = new Date(today);
+                    fromDate.setDate(fromDate.getDate() - 1);
+                    toDate = new Date(fromDate);
+                    break;
+                case '7': { // This Week (Mon-Sun)
+                    fromDate = new Date(today);
+                    var dayOfWeek = today.getDay(); // 0=Sun,1=Mon,...
+                    var diff = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek); // Monday
+                    fromDate.setDate(today.getDate() + diff);
+                    toDate = new Date(fromDate);
+                    toDate.setDate(fromDate.getDate() + 6);
+                    break;
+                }
+                case '-7': { // Last Week
+                    fromDate = new Date(today);
+                    var dayOfWeekLast = today.getDay();
+                    var diffLast = (dayOfWeekLast === 0 ? -13 : -6 - dayOfWeekLast);
+                    fromDate.setDate(today.getDate() + diffLast);
+                    toDate = new Date(fromDate);
+                    toDate.setDate(fromDate.getDate() + 6);
+                    break;
+                }
+                case '30': // This Month
+                    fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    toDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    break;
+                case '-30': // Last Month
+                    fromDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                    toDate = new Date(today.getFullYear(), today.getMonth(), 0);
+                    break;
+                default:
+                    alert(TXT_INVALID_DATE);
+                    return;
+            }
+
+            var f = formatDate(fromDate), t = formatDate(toDate);
+            if (fpFrom) { fpFrom.setDate(f, false); } else { document.getElementById('fromDate').value = f; }
+            if (fpTo) { fpTo.setDate(t, false); } else { document.getElementById('toDate').value = t; }
+        }
+
+        (function () {
+            // Show box: hides rows that are already on the page
+            function applyDirection() {
+                var kind = document.getElementById('dir').value;
+                var rows = document.querySelectorAll('#logBody tr'), shown = 0;
+                for (var i = 0; i < rows.length; i++) {
+                    var ok = kind === '' || rows[i].getAttribute('data-dir') === kind;
+                    rows[i].hidden = !ok;
+                    if (ok) { shown++; }
+                }
+                var count = document.getElementById('logCount'); if (count) { count.textContent = shown; }
+                var wrap = document.getElementById('logWrap'); if (wrap) { wrap.hidden = shown === 0; }
+                var empty = document.getElementById('logVoid'); if (empty) { empty.hidden = shown > 0; }
+            }
+            document.getElementById('dir').addEventListener('change', applyDirection);
+
+            document.addEventListener('click', function (e) {
+                var t = e.target; if (!t || !t.closest) { return; }
+
+                var p = t.closest('#per button');
+                if (p) {
+                    var all = p.parentNode.querySelectorAll('button');
+                    for (var i = 0; i < all.length; i++) { all[i].classList.toggle('on', all[i] === p); }
+                    dateChange(p.getAttribute('data-v'));
+                    return;
+                }
+
+                if (t.closest('#wider')) {          // empty list: look at the whole month
+                    dateChange('30');
+                    document.getElementById('searchForm').submit();
+                }
+            });
+        })();
+    </script>
+}

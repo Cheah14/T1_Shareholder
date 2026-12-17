@@ -1,0 +1,15 @@
+@* 261208.r13: Policy library card (shared by Policy/Index, Index2, Index3). The active entry follows the current action. *@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@{
+    string act = (ViewContext.RouteData.Values["action"] as string) ?? "Index";
+    Func<string, bool> on = a => string.Equals(act, a, StringComparison.OrdinalIgnoreCase);
+}
+<aside class="card lib rise" style="--i:1">
+    <div class="c-hd"><div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Policy")</div><span class="count">3</span></div>
+    <div class="c-bd">
+        <a asp-controller="Policy" asp-action="Index" class="@(on("Index") ? "active" : null)" aria-current="@(on("Index") ? "page" : null)"><i class="ph ph-handshake d"></i><span>@SharedLocalizer.GetLocalizedHtmlString("Policy_Header_menu")</span></a>
+        <a asp-controller="Policy" asp-action="Index2" class="@(on("Index2") ? "active" : null)" aria-current="@(on("Index2") ? "page" : null)"><i class="ph ph-number-square-four d"></i><span>@SharedLocalizer.GetLocalizedHtmlString("Premium_4D")<small>PDF</small></span></a>
+        <a asp-controller="Policy" asp-action="Index3" class="@(on("Index3") ? "active" : null)" aria-current="@(on("Index3") ? "page" : null)"><i class="ph ph-book-open-text d"></i><span>@SharedLocalizer.GetLocalizedHtmlString("X9_Affiliate")<small>PDF</small></span></a>
+    </div>
+</aside>

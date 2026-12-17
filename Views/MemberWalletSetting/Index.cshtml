@@ -1,0 +1,203 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberWalletSettingModel;
+
+@{
+    ViewData["Title"] = "Index Member Wallet Setting";
+  
+}
+
+@section Stylesheets
+{
+    <style>
+        .addnew{ 
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Setting")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Setting")", "url": "/MemberWalletSetting", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Setting")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-6 col-md-3">
+                <label for="Name">@SharedLocalizer.GetLocalizedHtmlString("Name") :</label>
+                <select for="Name" name="Name" ref="name" class="form-control" >                     
+                    <option value="">-</option>                  
+                    @foreach(var item in Model.currencyModel)
+                    {
+                        <option value="@item.Name">@item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Fee Mode">@SharedLocalizer.GetLocalizedHtmlString("Fee_Mode") :</label>
+                <select ref="feeMode" class="form-control">
+                    <option value="">-</option>
+                    <option value="-">@SharedLocalizer.GetLocalizedHtmlString("NA")</option>
+                    <option value="A">@SharedLocalizer.GetLocalizedHtmlString("Amount")</option>
+                    <option value="P">@SharedLocalizer.GetLocalizedHtmlString("Percentage")</option>
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="Wallet Mode">@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode") :</label>
+                <select ref="walletMode" class="form-control">
+                    <option value="">-</option>
+                    <option value="BT">@SharedLocalizer.GetLocalizedHtmlString("Bank_Transfer")</option>
+                    <option value="BC">@SharedLocalizer.GetLocalizedHtmlString("BlockChain")</option>
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="IsActive">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                <select ref="isActive" class="form-control">
+                    <option value="">-</option>
+                    <option value="1">@SharedLocalizer.GetLocalizedHtmlString("Active")</option>
+                    <option value="0">@SharedLocalizer.GetLocalizedHtmlString("Inactive")</option>
+                </select>
+            </div>
+        </div>
+
+        @* More Filter Field *@
+        <div id="more-container" class="row morefilter-container">
+            <div class="form-group col-6 col-md-3">
+                <label for="MINWithdrawal">@SharedLocalizer.GetLocalizedHtmlString("Minimum_Withdrawal") :</label>
+                <input type="number" ref="mINWithdrawal" name="MINWithdrawal" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Minimum_Withdrawal")' value="" class="form-control" />
+                <input type="hidden" name="MINWithdrawal" value="MINWithdrawal" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="MAXWithdrawal">@SharedLocalizer.GetLocalizedHtmlString("Maximum_Withdrawal") :</label>
+                <input type="number" ref="mAXWithdrawal" name="MAXWithdrawal" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Maximum_Withdrawal")' value="" class="form-control" />
+                <input type="hidden" name="MAXWithdrawal" value="MAXWithdrawal" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="MINDeposit">@SharedLocalizer.GetLocalizedHtmlString("Minimum_Deposit") :</label>
+                <input type="number" ref="mINDeposit" name="MINDeposit" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Minimum_Deposit")' value="" class="form-control" />
+                <input type="hidden" name="MINDeposit" value="MINDeposit" />
+            </div>
+            <div class="form-group col-6 col-md-3">
+                <label for="MAXDeposit">@SharedLocalizer.GetLocalizedHtmlString("Maximum_Deposit") :</label>
+                <input type="number" ref="mAXDeposit" name="MAXDeposit" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Maximum_Deposit")' value="" class="form-control" />
+                <input type="hidden" name="MAXDeposit" value="MAXDeposit" />
+            </div>
+        </div>
+        @* END More Filter Field *@
+
+        
+        <div class="col-12 text-center"> 
+            <span class="txt-link" onclick="toogle_MoreFilter()">@SharedLocalizer.GetLocalizedHtmlString("More_Filter")
+                 <i id="icon-toogle-more" class="fas fa-chevron-down"> </i> 
+            </span>
+        </div> 
+        <div class="row" style="justify-content: center; gap: 5px; padding-top: 10px;">
+            <div class="col-12 text-right">
+                <button type="button" class="mb-1 col-sm-3 col-lg-2 btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="mb-1 col-sm-3 col-lg-2 btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+                <a :href="BASE_URL + '/MemberWalletSetting/Insert/'" target="_blank" rel="noopener noreferrer" class="mb-1 col-sm-3 col-lg-2 btn btn-primary addnew"><i class="fas fa-plus"> </i> @SharedLocalizer.GetLocalizedHtmlString("Add_New")</a>
+            </div>  
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "WBankId": "@SharedLocalizer.GetLocalizedHtmlString("Wallet_Bank_ID")",
+                                                            "CurrencyName": "@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")",
+                                                            "WalletModeName": "@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode")",
+                                                            "Name": "@SharedLocalizer.GetLocalizedHtmlString("Name")", 
+                                                            "FeeModeDescr": "@SharedLocalizer.GetLocalizedHtmlString("Fee_Mode")",
+                                                            "FeeValue": "@SharedLocalizer.GetLocalizedHtmlString("Fee_Value")",  
+                                                            "MINWithdrawal": "@SharedLocalizer.GetLocalizedHtmlString("Minimum_Withdrawal")",
+                                                            "MAXWithdrawal": "@SharedLocalizer.GetLocalizedHtmlString("Maximum_Withdrawal")",
+                                                            "MINDeposit": "@SharedLocalizer.GetLocalizedHtmlString("Minimum_Deposit")",
+                                                            "MAXDeposit": "@SharedLocalizer.GetLocalizedHtmlString("Maximum_Deposit")",                                                 
+                                                            "IsActive": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "VerifyURL": "VerifyURL",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")" }'>
+            
+                <v-server-table :columns="comColumns(true, ['WBankId', 'VerifyURL'])" :options="options" ref="datatable">
+                    <template slot="WalletModeName" slot-scope="{ row }">
+                        <span v-if="row.WalletModeName === 'Bank Transfer'">@SharedLocalizer.GetLocalizedHtmlString("Bank_Transfer")</span>
+                            <span v-else>@SharedLocalizer.GetLocalizedHtmlString("BlockChain")</span>
+                    </template>
+                    <template slot="Name" slot-scope="{ row }">
+                        <span v-if="row.Name === 'BEP20'">
+                            <div>{{row.Name}}</div>
+                            <div>URL: {{row.VerifyURL}}</div>
+                        </span>
+                        <span v-else-if="row.Name === 'TRC20'">
+                            <div>{{row.Name}}</div>
+                            <div>URL: {{row.VerifyURL}}</div>
+                        </span>
+                        <span v-else>{{row.Name}}</span>
+                    </template>
+                    <template slot="FeeModeDescr" slot-scope="{ row }">
+                        <span v-if="row.FeeModeDescr === 'Amount'">@SharedLocalizer.GetLocalizedHtmlString("Amount")</span>
+                        <span v-else-if="row.FeeModeDescr === 'Percentage'">@SharedLocalizer.GetLocalizedHtmlString("Percentage")</span>
+                        <span v-else="row.FeeModeDescr === '-'">@SharedLocalizer.GetLocalizedHtmlString("NA")</span>
+                    </template>
+                    <template slot="FeeValue" slot-scope="{ row }">
+                        <div>{{ removeFeeValue(row.FeeValue) }}</div>
+                    </template>
+                    <template slot="MINWithdrawal" slot-scope="{ row }">
+                        <div>{{ removeMINWithdrawal(row.MINWithdrawal) }}</div>
+                    </template>
+                    <template slot="MAXWithdrawal" slot-scope="{ row }">
+                        <div>{{ removeMAXWithdrawal(row.MAXWithdrawal) }}</div>
+                    </template>
+                    <template slot="MINDeposit" slot-scope="{ row }">
+                        <div>{{ removeMINDeposit(row.MINDeposit) }}</div>
+                    </template>
+                    <template slot="MAXDeposit" slot-scope="{ row }">
+                        <div>{{ removeMAXDeposit(row.MAXDeposit) }}</div>
+                    </template>
+                    <template slot="IsActive" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-if="row.IsActive === 'True'">@SharedLocalizer.GetLocalizedHtmlString("Active")</span>
+                        <span :style="{ color: getStatusColor(row.IsActive) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("Inactive")</span>
+                    </template>
+                    <template slot="Actions" slot-scope="{ row }">
+                        <a class="btn btn-warning" v-on:click="redirectToEditPage(row.WBankId)"><i class="fas fa-edit"></i> @SharedLocalizer.GetLocalizedHtmlString("Edit")</a>
+                    </template>
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+    
+    <script src="~/dist/memberwalletSettingIndex.bundle.js"></script>
+
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+}

@@ -1,0 +1,78 @@
+@* 261208.r13 (r12 + the Policy library card, shared partial): Policy/Index in the T1 design (from the designer's agent-commission-policy.html). Layout = _LayoutT1.
+   Needs wwwroot/css/t1-policy.css (r13) and Views/Policy/_PolicyLibrary.cshtml (r13). Same text, same resource keys (Policy_Header1, Policy_Title1-3, Policy_p1-p19), same bundle (policy.bundle.js).
+   Unlike the designer's "Not published" mock, this page HAS content, so it is shown as a document sheet with a real contents list.
+   Removed: the empty <form>, the breadcrumb, the inline styles, and the commented-out PDF / Rule blocks. *@
+@model netcore6Project.Models.UserProfileModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Policy").Value;
+}
+
+@section Stylesheets
+{
+    <link rel="stylesheet" href="~/css/t1-policy.css" asp-append-version="true" />
+}
+
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="doc-grid">
+<article class="card sheet rise" style="--i:0">
+    <header class="cover">
+        <div class="ic"><i class="ph ph-handshake"></i></div>
+        <div>
+            <h2>@SharedLocalizer.GetLocalizedHtmlString("Policy_Header_menu")</h2>
+            <div class="tags"><span class="pill">@SharedLocalizer.GetLocalizedHtmlString("Policy")</span></div>
+        </div>
+    </header>
+
+    <div class="pol-body">
+        <nav class="pol-toc" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Policy")">
+            <span class="lbl">@SharedLocalizer.GetLocalizedHtmlString("Policy")</span>
+            <a href="#pol1"><em>01</em><span>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title1")</span></a>
+            <a href="#pol2"><em>02</em><span>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title2")</span></a>
+            <a href="#pol3"><em>03</em><span>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title3")</span></a>
+        </nav>
+
+        <div class="pol-doc">
+            <section class="pol-sec" id="pol1">
+                <h3><em>01</em>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title1")</h3>
+                <div class="pol-items">
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p1")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p2")</div>
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p3")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p4")</div>
+                </div>
+            </section>
+
+            <section class="pol-sec" id="pol2">
+                <h3><em>02</em>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title2")</h3>
+                <p class="pol-lead">@SharedLocalizer.GetLocalizedHtmlString("Policy_p5")</p>
+                <div class="pol-items">
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p6")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p7")</div>
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p8")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p9")</div>
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p10")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p11")</div>
+                </div>
+            </section>
+
+            <section class="pol-sec" id="pol3">
+                <h3><em>03</em>@SharedLocalizer.GetLocalizedHtmlString("Policy_Title3")</h3>
+                <p class="pol-lead">@SharedLocalizer.GetLocalizedHtmlString("Policy_p12")</p>
+                <div class="pol-items">
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p13")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p14")</div>
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p15")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p16")</div>
+                    <div class="pol-item"><b>@SharedLocalizer.GetLocalizedHtmlString("Policy_p17")</b> @SharedLocalizer.GetLocalizedHtmlString("Policy_p18")</div>
+                </div>
+                <p class="pol-note">@SharedLocalizer.GetLocalizedHtmlString("Policy_p19")</p>
+            </section>
+        </div>
+    </div>
+</article>
+<partial name="_PolicyLibrary" />
+</div>
+
+@section Scripts
+{
+    <script src="~/dist/policy.bundle.js"></script>
+}

@@ -1,0 +1,299 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberReportModel;
+
+@{
+    ViewData["Title"] = "Report Platform Daily Overall Performance";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .noborder {
+            border-bottom: none !important;
+        }
+        th#VueTables_th--LoginUsername {
+            border-top: none !important;
+        }
+        .select2-selection__rendered .select2-selection__choice {
+            color: black !important; 
+            background-color: white !important;
+            border: 1px solid blue !important; 
+        }
+        .select2-selection__rendered .select2-selection__choice:hover {
+            background-color: lightgray;
+            color: black; 
+            border: 1px solid darkgray;
+        }
+        .select2-container--default .select2-results {
+            max-height: 200px;  
+        }
+        .select2-container--default .select2-selection--single {
+            min-height: 33.2px; 
+            padding: 5px; 
+            border: 1px solid #ced4da; 
+            background-color: white; 
+        }
+        .select2-container {
+            width: 100% !important;  
+        }
+
+        .select2-selection__rendered {
+            width: 100% !important; 
+        }
+        .bar-container {
+            position: relative;
+            width: 120px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        .bar-center {
+            position: absolute;
+            left: 50%;
+            top: -4px;
+            width: 2px;
+            height: 14px;
+            background: red;
+        }
+
+        .bar-indicator {
+            position: absolute;
+            top: -2px;
+            width: 10px;
+            height: 10px;
+            background: #007bff;
+            border-radius: 50%;
+            transform: translateX(-50%);
+        }
+        .range-wrapper {
+            width: 100px; /* fixed width for the scrollbar */
+            overflow: hidden;
+        }
+
+        .range-wrapper input[type="range"] {
+            width: 100%; /* fill the container without expanding the column */
+            box-sizing: border-box;
+        }
+
+        .text-red { color: red; }
+        .text-green { color: green; }
+        .text-primary { color: blue; } /* optional, just to distinguish 100% */
+
+        .dashboard-card {
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+
+        .dashboard-value {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Platform_Daily_Overall_Performance")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Report")", "url": "", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Platform_Daily_Overall_Performance")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-12 col-md-6">
+                <div class="row align-items-center">
+                    <div class="col-sm-12 col-md-6">
+                        <label for="ToDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("Filter__Date") :
+                        </label>
+                        <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+        <input type="hidden" id="headings" value='@Html.Raw(Json.Serialize(ViewBag.Headings))' />
+
+        <div class="row">
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Date_Active_User")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ summary.DateActiveUser }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("New_Register")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ summary.NewRegister }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Total_Deposit1")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.TotalDeposit) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Total_Withdraw1")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.TotalWithdraw) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Net_Cash_Flow")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.NetCashFlow) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Bonus")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.Bonus) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Rebate_Cost")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.RebateCost) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Total_GGR")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.TotalGGR) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 mb-3">
+                <div class="card shadow-sm h-100 dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="card-title small text-muted mb-2">
+                            @SharedLocalizer.GetLocalizedHtmlString("Net_Revenue")
+                        </div><br />
+                        <hr class="my-2">
+                        <div class="dashboard-value">
+                            {{ formatMoney(summary.NetRevenue) }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+
+    
+    </div>
+</div>
+
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script>
+        var BaseCurrency = '@ViewBag.BaseCurrency';
+        var BaseCurrencyName = '@ViewBag.BaseCurrencyName';
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/dist/platformDailyOverallPerformance.bundle.js"></script>
+
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+    
+
+
+
+
+
+    
+  
+
+}
+
+

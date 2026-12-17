@@ -1,0 +1,103 @@
+// @import "../../../node_modules/toastr/build/toastr.min.css";
+@import "../css/fontawesome-free/css/all.css";
+@import "../../node_modules/bootstrap/dist/css/bootstrap.css";
+@import "../../node_modules/animate.css/animate.min.css";
+/* @import "../../../wwwroot/css/site.css"; */
+// @import "../../../wwwroot/css/custom.css";
+@import "../css/adminlte/adminlte.min.css";
+//import toastr
+@import "toastr";
+
+.VueTables__heading {
+    white-space: nowrap !important;
+}   
+.selecRecord {
+    font-size: 14px;
+    margin-left: 10px;
+    margin-bottom: 10px;
+}
+.rightRecord{
+    text-align: right;
+    float: none;
+}   
+
+body,
+input.form-control,
+select.form-control,
+textarea.form-control,
+.btn {
+    font-size: .85rem;
+}
+.sidebar {
+    padding-right: 0;
+    // font-size: .84rem;
+}
+input.form-control,
+select.form-control {
+    max-height: 32px;
+}
+.form-group label:has(+ input),
+.form-group label:has(+ select),
+.form-group label:has(+ div .flatpickr-input) {
+    margin-bottom: .25rem;
+}
+.txt-link {
+    color: #007bff;
+    cursor: pointer;
+}
+.txt-link:hover {
+    color: #0056b3;
+}
+.morefilter-container {
+    overflow: hidden;
+    height: 0;
+    transition: height 0.5s;
+}
+.content-header h1 {
+    font-size: 1.4rem;
+}
+.content-wrapper>.content {
+    padding: 0 1.2rem 1rem 1.2rem;
+}
+.ml-xs {
+    margin-left: 6px;
+}
+.edit-member-page .card-body > .row .form-group {
+    display: flex;
+}
+.edit-member-page .card-body > .row > .col-6:nth-child(2) {
+    padding-left: 40px;
+}
+.edit-member-page .card-body > .row > .col-6:nth-child(1) {
+    padding-right: 40px;
+}
+.edit-member-page .card-body .form-group label {
+    margin: 0;
+}
+.custom-switch, .custom-switch label {
+    cursor: pointer;
+}
+.custom-switch label {
+    font-size: .88rem;
+    padding-left: 1rem;
+}
+.custom-switch .custom-control-label::before {
+    width: 2.5rem;
+    height: 1.5rem;
+    border-radius: 50px;
+    top: 0;
+}
+.custom-switch .custom-control-label::after {
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50px;
+    top: .2rem;
+    left: -2rem;
+}
+.custom-switch .custom-control-input:checked~.custom-control-label::after {
+    transform: translateX(.9rem);
+}
+
+.adjust-tableItem-size{
+    min-width: 80px;
+}

@@ -1,0 +1,199 @@
+@model netcore6Project.Models.UserTransferModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    ViewData["Title"] = "Transfer Credit Cash";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+        .password-field {
+            position: relative;
+        }
+        .icon-container {
+            position: absolute;
+            top: 50%;
+            right: 10px; 
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+        .field-icon {
+            font-size: 16px;
+            padding-right: 5px;
+        }
+        .icon-container:hover .field-icon {
+            color: #007bff; 
+        }
+        .password-input {
+            width: 100%;
+            padding-right: 2rem; /* space for the eye icon */
+        }
+
+        .icon-container {
+            position: absolute;
+            right: 10px;   /* adjust spacing */
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #555;
+        }
+
+    </style>
+}  
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Self_Transfer")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Manage")", "url": "/UserProfile", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Self_Transfer")", "url": "/UserProfile/Transfer", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<form asp-action="Transfer" method="POST" id="Transfer">
+    <div class="card card-primary card-outline edit-member-page">
+    @* Card Body *@
+        <div class="card-body">
+            <div class="row">
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="row">
+                        <div class="col-12">
+                            <ul class="nav nav-tabs" id="myTab" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <a href="#" class="nav-link" id="transfercredit-tab" onclick="openTab('transfercredit')" aria-selected="true">@SharedLocalizer.GetLocalizedHtmlString("Transfer_Credit_toCash")</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="myTabContent"></br>
+                        <div class="tab-pane active" id="transfercredit">
+                            <div class="row">
+                                <div class="col-sm-12 col-md-6" >
+                                    <div class="form-group">
+                                        <label for="Credit Balance" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("Credit_Balance") :</label>
+                                        <input type="number" class="form-control"  name="CreditAvailable" id="CreditAvailable" value="@Model.CreditAvailable" readonly>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="Cash Balance" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("Cash_Balance") :</label>
+                                        <input type="number" class="form-control"  name="CashBalance" id="CashBalance" value="@Model.CashBalance" readonly>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="Transfer Amount" class="col-md-6">@SharedLocalizer.GetLocalizedHtmlString("Transfer_Amount") :</label>
+                                        <input type="number" class="form-control"  name="Amount" id="Amount" required>
+                                    </div>
+                                    <div class="form-group" style="position: relative;">
+                                        <label for="Password" class="col-md-6">
+                                            @SharedLocalizer.GetLocalizedHtmlString("Password") :
+                                        </label>
+                                        <input type="password" class="form-control password-input" maxlength="100" 
+                                            name="Password" id="Password" required>
+                                        <span class="icon-container" onclick="myFunction1()">
+                                            <i id="eyeIcon1" class="fa fa-eye-slash field-icon" aria-hidden="true"></i>
+                                        </span>
+                                        <input type="hidden" name="MemberId" value="@Model.MemberId" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 text-right">
+                                    <button class="btn btn-success ml-xs" type="submit"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{ 
+    <script src="~/dist/transferUserProfile.bundle.js"></script>
+
+   <script>
+        function openTab(tabName) {
+            var i, tabcontent, tablinks;
+
+            tabcontent = document.getElementsByClassName("tab-pane");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("nav-link");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+            var selectedTab = document.getElementById(tabName);
+            if (selectedTab) {
+                selectedTab.style.display = "block";
+            }
+            var clickedTabLink = document.getElementById(tabName + "-tab");
+            if (clickedTabLink) {
+                clickedTabLink.classList.add("active");
+                //console.log(clickedTabLink);
+            }
+        }
+        openTab('transfercredit');
+        
+    </script>
+
+    <script>
+        function myFunction1() {
+            var x = document.getElementById("Password");
+            var eyeIcon = document.getElementById("eyeIcon1");
+
+            if (x.type === "password") {
+                x.type = "text";
+                eyeIcon.classList.remove("fa-eye-slash");
+                eyeIcon.classList.add("fa-eye");
+            } else {
+                x.type = "password";
+                eyeIcon.classList.remove("fa-eye");
+                eyeIcon.classList.add("fa-eye-slash");
+            }
+        }
+    </script>
+
+    <script>
+        function myFunction2() {
+        var x = document.getElementById("newpassword");
+        var eyeIcon = document.getElementById("eyeIcon2");
+
+            if (x.type === "password") {
+                x.type = "text";
+                eyeIcon.classList.remove("fa-eye-slash");
+                eyeIcon.classList.add("fa-eye");
+            } else {
+                x.type = "password";
+                eyeIcon.classList.remove("fa-eye");
+                eyeIcon.classList.add("fa-eye-slash");
+            }
+        }
+    </script>
+
+    <script>
+        function myFunction3() {
+        var x = document.getElementById("renewpassword");
+        var eyeIcon = document.getElementById("eyeIcon3");
+
+            if (x.type === "password") {
+                x.type = "text";
+                eyeIcon.classList.remove("fa-eye-slash");
+                eyeIcon.classList.add("fa-eye");
+            } else {
+                x.type = "password";
+                eyeIcon.classList.remove("fa-eye");
+                eyeIcon.classList.add("fa-eye-slash");
+            }
+        }
+    </script>
+
+}

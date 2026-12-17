@@ -1,0 +1,443 @@
+@using Newtonsoft.Json
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@model netcore6Project.Models.MemberModel;
+@using netcore6Project.HelperClass;
+
+@{
+    ViewData["Title"] = "Agent Listing";
+    var UserListAction = Context.Session.GetSession<List<SearchListModel>>("SearchListing");
+    var username = ViewBag.username;
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .selectable-button.selected {
+            background-color: #007bff;
+            color: white;
+        }
+        .tooltip-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 5px;
+        }
+
+        .tooltip-btn .tooltip-text {
+        visibility: hidden;
+        opacity: 0;
+        position: absolute;
+        bottom: 125%; /* position tooltip above the button */
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        transition: opacity 0.2s;
+        z-index: 10;
+        }
+
+        .tooltip-btn:hover .tooltip-text {
+        visibility: visible;
+        opacity: 1;
+        }
+
+        .credit-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        }
+
+        .credit-item {
+        display: flex;
+        align-items: center;
+        gap: 6px; /* space between icon and number */
+        }
+
+        .coin-icon {
+        width: 25px;
+        height: 25px;
+        vertical-align: middle;
+        }
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Agent_List")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("AgentManagement")", "url": "/Member", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Agent_List")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row" style="justify-content: center;">
+            <div class="col-12 row">
+                @* <div class="form-group col-6 col-md-3">
+                    <label for="Account Type">@SharedLocalizer.GetLocalizedHtmlString("Account_Type") :</label>
+                    <select ref="accTypeDescr" class="form-control">
+                        <option value="">-</option>                  
+                        @foreach(SettingModel item in Model.accTypeModel)
+                        {
+                            <option value="@item.Key">@SharedLocalizer.GetLocalizedHtmlString(@item.Descr)</option>
+                        }
+                    </select>
+                </div> *@
+                <div class="form-group col-6 col-md-3">
+                    <label for="LoginUserName">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                    <input type="text" ref="loginUserName" name="LoginUsername" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Username")' value="" class="form-control" />
+                    <input type="hidden" name="LoginUsername" value="LoginUsername" />
+                </div>
+                <div class="form-group col-6 col-md-3">
+                    <label for="Full Name">@SharedLocalizer.GetLocalizedHtmlString("Full_Name") :</label>
+                    <input ref="fullName" type="text" name="FullName" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Full_Name")' value="" class="form-control">
+                    <input type="hidden" name="FullName" value="FullName">
+                </div>
+                <div class="form-group col-6 col-md-3">
+                    <label for="Referral Code">@SharedLocalizer.GetLocalizedHtmlString("Referral_Code") :</label>
+                    <input ref="referralCode" type="text" name="ReferralCode" placeholder="@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")" value="" class="form-control" />
+                    <input type="hidden" name="ReferralCode" value="ReferralCode" />
+                </div>
+                <div class="form-group col-6 col-md-3">
+                    <label for="Status">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                    <select ref="status" class="form-control">
+                        <option value="-">-</option>
+                        <option value="A">@SharedLocalizer.GetLocalizedHtmlString("Active")</option>
+                        <option value="X">@SharedLocalizer.GetLocalizedHtmlString("Inactive")</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        @* More Filter Field *@
+        <div id="more-container" class="row morefilter-container" style="justify-content: center;">
+            <div class="col-12 row">
+            
+                <div class="form-group col-6 col-md-3">
+                    <label for="UplineUsername">@SharedLocalizer.GetLocalizedHtmlString("Direct_Upline") :</label>
+                    <input ref="uplineUsername" type="text" name="UplineUsername" placeholder="@SharedLocalizer.GetLocalizedHtmlString("Direct_Upline")" value="" class="form-control" />
+                    <input type="hidden" name="UplineUsername" value="UplineUsername" />
+                </div>
+                <div class="form-group col-6 col-md-3">
+                    <label for="DateFilter">@SharedLocalizer.GetLocalizedHtmlString("DateFilter") :</label>
+                    <select ref="datefilter" class="form-control">
+                        <option value="R">@SharedLocalizer.GetLocalizedHtmlString("Register_Date")</option>
+                        <option value="L">@SharedLocalizer.GetLocalizedHtmlString("LastLogin")</option>
+                    </select>
+                </div>
+                <div class="form-group col-6 col-md-3">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Last_Login") :</label>
+                    <date-picker-combine ref="datepicker"></date-picker-combine>
+                </div>
+                @* <div class="form-group col-12 col-md-3">
+                    <label for="FromDate1">@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Begin_Date") :</label>
+                    <date-picker-from-date ref="datepickerfromdate" ></date-picker-from-date>
+                </div>
+                <div class="form-group col-12 col-md-3">
+                    <label for="ToDate1">@SharedLocalizer.GetLocalizedHtmlString("Last_Login_End_Date") :</label>
+                    <date-picker-to-date ref="datepickertodate" ></date-picker-to-date>
+                </div> *@
+            </div>
+        </div>
+        @* END More Filter Field *@
+
+        <div class="col-12 text-center"> 
+            <span class="txt-link" onclick="toogle_MoreFilter()">@SharedLocalizer.GetLocalizedHtmlString("More_Filter")
+                 <i id="icon-toogle-more" class="fas fa-chevron-down"> </i> 
+            </span>
+        </div> 
+        <div class="row" style="justify-content: center; gap: 5px; padding-top: 10px;">
+            <div class="col-12 text-right">
+                <button type="button" class="mb-1 col-sm-3 col-lg-2 btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="mb-1 col-sm-3 col-lg-2 btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+                <a asp-action="Insert" asp-controller="Agent" target="_blank" rel="noopener noreferrer"  class="mb-1 col-sm-3 col-lg-2 btn btn-primary addnew"><i class="fas fa-plus"></i> @SharedLocalizer.GetLocalizedHtmlString("Add_New")</a>
+            </div> 
+        </div>
+        @* @if (UserListAction != null)
+        {
+            <div class="row">
+                <div class="col-12">
+                    <input type="hidden" id="UserList" value="@JsonConvert.SerializeObject(UserListAction)">
+                    <div class="d-flex flex-wrap align-items-center">
+                        <template v-for="(user, index) in userList">
+                            <strong>
+                                <a class="text-primary" :href="BASE_URL +'/Agent/Index?memberId='+ user.MemberId +'&acctype=' + user._AccType" v-text="user.FullName"></a>
+                            </strong>
+                            <span v-if="index !== userList.length - 1" class="mx-2 text-muted"><i class="fa fa-angle-double-right mx-2"></i></span>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row">
+                <div class="col-12">
+                    <strong>
+                        <a class="text-primary" href="">@username</a> 
+                        <span class="mx-2 text-muted"><i class="fa fa-angle-double-right mx-2"></i></span>
+                    </strong>
+                </div>
+            </div>
+        } *@
+
+        <div class="row mt-3">
+            <div class="col-12 table-responsive">
+                <input id="headings" type="hidden" value='{ "MemberId": "@SharedLocalizer.GetLocalizedHtmlString("Member_ID")",
+                                                            "LoginUsername": "@SharedLocalizer.GetLocalizedHtmlString("Username")",
+                                                            "FullName": "@SharedLocalizer.GetLocalizedHtmlString("Full_Name")", 
+                                                            "MobileNo": "@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number")", 
+                                                            "EmailAddr": "@SharedLocalizer.GetLocalizedHtmlString("Email_Address")", 
+                                                            "_AccType": "@SharedLocalizer.GetLocalizedHtmlString("_AccType")",
+                                                            "AccTypeDescr": "@SharedLocalizer.GetLocalizedHtmlString("Account_Type")",
+                                                            "ReferralCode": "@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")",
+                                                            "Commission": "@SharedLocalizer.GetLocalizedHtmlString("Agent_PT")",
+                                                            "Agent_PT": "@SharedLocalizer.GetLocalizedHtmlString("Agent_PT")",
+                                                            "Parent_Username": "@SharedLocalizer.GetLocalizedHtmlString("Direct_Upline")", 
+                                                            "CreditLimit": "@SharedLocalizer.GetLocalizedHtmlString("member_lbl_Credit")",
+                                                            "CreditAvailable": "@SharedLocalizer.GetLocalizedHtmlString("Available_Credit")",
+                                                            "CreditBalance": "@SharedLocalizer.GetLocalizedHtmlString("Credit_Balance")",
+                                                            "CashBalance": "@SharedLocalizer.GetLocalizedHtmlString("Balance")",
+                                                            "VaultBalance": "@SharedLocalizer.GetLocalizedHtmlString("Balance")",
+                                                            "PointBalance": "@SharedLocalizer.GetLocalizedHtmlString("Balance")",
+                                                            "DownlineCount":"@SharedLocalizer.GetLocalizedHtmlString("Count")",  
+                                                            "PlayerCount":"@SharedLocalizer.GetLocalizedHtmlString("Player_Count")",                                   
+                                                            "DateLastLogin": "@SharedLocalizer.GetLocalizedHtmlString("Last_Login")",                                                      
+                                                            "StatusDescr": "@SharedLocalizer.GetLocalizedHtmlString("Status")",
+                                                            "RecentActiveIP": "@SharedLocalizer.GetLocalizedHtmlString("RecentActiveIP")",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")"
+                                                            }'>
+        
+                <v-server-table :columns="comColumns(true, ['MemberId','MobileNo','ReferralCode','_AccType','AccTypeDescr','Agent_PT','CreditLimit','CreditAvailable','CreditBalance','VaultBalance','PointBalance','PlayerCount','RecentActiveIP'])" :options="options" ref="datatable" >
+                    <template slot="StatusDescr" slot-scope="{ row }">
+                        <span :style="{ color: getStatusColor(row.StatusDescr) }" v-if="row.StatusDescr === 'Active'">@SharedLocalizer.GetLocalizedHtmlString("Active")</span>
+                        <span :style="{ color: getStatusColor(row.StatusDescr) }" v-else>@SharedLocalizer.GetLocalizedHtmlString("Inactive")</span>
+                    </template>
+                    <template slot="LoginUsername" slot-scope="{ row }">
+                        <a href="#" v-text="row.LoginUsername" v-on:click="userDetail(row.MemberId)"></a><br />
+                        <span><i class="fa fa-sitemap"></i> {{ row.ReferralCode }}</span>
+                    </template>
+                    <template slot="FullName" slot-scope="{ row }">
+                        @* <a :href="BASE_URL +'/Agent/Index?memberId='+ row.MemberId + '&acctype=' + row._AccType" v-text="row.FullName" v-if="row._AccType !== '0' && row.DownlineCount !== '0'" ></a> *@
+                        @* <div v-text="row.FullName" v-else></div> *@
+                        <span>{{row.FullName}}</span><br />
+                        <span><i class="fa fa-phone-square"></i> {{row.MobileNo}}</span><br />
+                        <span><i class="fa fa-at"></i> {{row.EmailAddr}}</span>
+                    </template>
+                    @* <template slot="AccTypeDescr" slot-scope="{ row }">
+                        <span v-if="row.AccTypeDescr === 'Agent'">@SharedLocalizer.GetLocalizedHtmlString("Agent")</span>
+                        <span v-if="row.AccTypeDescr === 'Senior'">@SharedLocalizer.GetLocalizedHtmlString("Senior")</span>
+                        <span v-if="row.AccTypeDescr === 'Master'">@SharedLocalizer.GetLocalizedHtmlString("Master")</span>
+                    </template> *@
+                    <template slot="DownlineCount" slot-scope="{ row }">
+                        <span>@SharedLocalizer.GetLocalizedHtmlString("Agent"): </span><a href="#" v-text="row.DownlineCount" v-on:click.prevent="viewdownline(row.MemberId)"></a><br />
+                        <span>@SharedLocalizer.GetLocalizedHtmlString("Player"): </span><a href="#" v-text="row.PlayerCount" v-on:click.prevent="viewmemberdownline(row.MemberId)"></a>
+                    </template>
+                    <template slot="Commission" slot-scope="{ row }">
+                        @* <span>@SharedLocalizer.GetLocalizedHtmlString("Commission"): {{(row.Commission)}}%</span><br /> *@
+                        <span>{{ Number((row.Agent_PT * 100).toFixed(2)) }}%</span>
+                    </template>
+                    @* <template slot="CreditLimit" slot-scope="{ row }">
+                        <span>{{ moneyFormat(row.CreditAvailable) }}</span>
+                    </template> *@
+                    <template slot="CashBalance" slot-scope="{ row }">
+                        <div class="credit-cell">
+                            <div class="credit-item">
+                                @* <object type="image/svg+xml" data="/cash.svg" class="coin-icon"></object> *@
+                                <span><i class="fa fa-money-bill"></i> {{ moneyFormat(row.CashBalance) }}</span>
+                            </div>
+                            <div class="credit-item">
+                                @* <object type="image/svg+xml" data="/coin.svg" class="coin-icon"></object> *@
+                                <span><i class="fa fa-suitcase"></i> {{ moneyFormat(row.VaultBalance) }}</span>
+                            </div>
+                            <div class="credit-item">
+                                @* <object type="image/svg+xml" data="/point.svg" class="coin-icon"></object> *@
+                                <span><i class="fa fa-key"></i> {{ moneyFormat(row.PointBalance) }}</span>
+                            </div>
+                        </div>
+                    </template>
+                    <template slot="DateLastLogin" slot-scope="{ row }">
+                        <span>{{ row.DateLastLogin }}</span></br>
+                        <span>IP: {{ row.RecentActiveIP }}</span>
+                    </template>
+                    @* <template slot="CreditAvailable" slot-scope="{ row }">
+                        <span>{{ moneyFormat(row.CreditAvailable) }}</span>
+                    </template> *@
+                    @* <template slot="WalletBalance" slot-scope="{ row }">
+                        <span>{{ moneyFormat(row.WalletBalance) }}</span>
+                    </template> *@
+                    <template slot="Actions" slot-scope="{ row }">
+                        <button class="btn btn-warning tooltip-btn" v-on:click="redirectToEditPage(row.MemberId)">
+                            <i class="fas fa-edit"></i>
+                            <span class="tooltip-text">@SharedLocalizer.GetLocalizedHtmlString("Edit")</span>
+                        </button>
+                        @* <a class="btn btn-warning" v-on:click="redirectToEditPage(row.MemberId)"><i class="fas fa-edit"></i> <span class="tooltip-text">@SharedLocalizer.GetLocalizedHtmlString("Edit")</span></a> *@
+                    <div v-if="isLoading">
+                        <clip-loader :loading="isLoading" size="200px"></clip-loader>
+                    </div>
+                    <button class="btn btn-success tooltip-btn"v-on:click="openAdjustmentModal(row.MemberId, row.LoginUsername)">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span class="tooltip-text">@SharedLocalizer.GetLocalizedHtmlString("Transfer")</span>
+                        </button>
+                    @* <button class="btn btn-success" v-on:click="openAdjustmentModal(row.MemberId,row.LoginUsername)">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span class="tooltip-text">@SharedLocalizer.GetLocalizedHtmlString("Transfer")</span>
+                        </button> *@
+                    </template>
+                    @* <template slot="AdjustBalance" slot-scope="{ row }">
+                        <button class="btn btn-success" v-on:click="openAdjustmentModal(row.MemberId,row.LoginUsername)">
+                            <span><i class="fas fa-exchange-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Transfer")</span>
+                        </button>
+                    </template> *@
+                </v-server-table>
+                <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+    </div>  
+</div>
+
+<dialog2    :title='"@SharedLocalizer.GetLocalizedHtmlString("Member_Detail")"'
+            :memberid="memberId"
+            :memberlist="memberlist"
+            :memberlogin="memberlogin"
+            :memberwallettransfer="memberwallettransfer"
+            :isLoading="isLoading"
+            currency='@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")'
+            nocurrency='@SharedLocalizer.GetLocalizedHtmlString("No_Currency")'
+            username='@SharedLocalizer.GetLocalizedHtmlString("Username")'
+            referralcode='@SharedLocalizer.GetLocalizedHtmlString("Referral_Code")'
+            registerip='@SharedLocalizer.GetLocalizedHtmlString("Register_IP")'
+            recentactiveip='@SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP")'
+            registerlocation='@SharedLocalizer.GetLocalizedHtmlString("Register_Location")'
+            fullname='@SharedLocalizer.GetLocalizedHtmlString("Full_Name")'
+            membergroup='@SharedLocalizer.GetLocalizedHtmlString("Member_Group")'
+            memberrank='@SharedLocalizer.GetLocalizedHtmlString("Member_Rank")'
+            referralrank='@SharedLocalizer.GetLocalizedHtmlString("Referral_Rank")'
+            emailaddress='@SharedLocalizer.GetLocalizedHtmlString("Email_Address")'
+            mobilenumber='@SharedLocalizer.GetLocalizedHtmlString("Mobile_Number")'
+            allowlogin='@SharedLocalizer.GetLocalizedHtmlString("Allow_Login")'
+            enable='@SharedLocalizer.GetLocalizedHtmlString("Enable")'
+            disable='@SharedLocalizer.GetLocalizedHtmlString("Disable")'
+            allowplaygame='@SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game")'
+            allowreferral='@SharedLocalizer.GetLocalizedHtmlString("Allow_Referral")'
+            status='@SharedLocalizer.GetLocalizedHtmlString("Status")'
+            active='@SharedLocalizer.GetLocalizedHtmlString("Active")'
+            inactive='@SharedLocalizer.GetLocalizedHtmlString("Inactive")'
+            registerdate='@SharedLocalizer.GetLocalizedHtmlString("Register_Date")'
+            lastlogindate='@SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date")'
+            uplinename='@SharedLocalizer.GetLocalizedHtmlString("Upline_Name")'
+            remark='@SharedLocalizer.GetLocalizedHtmlString("Remark")'
+            memberid='@SharedLocalizer.GetLocalizedHtmlString("Member_ID")'
+            accountnumber='@SharedLocalizer.GetLocalizedHtmlString("Account_Number")'
+            accountname='@SharedLocalizer.GetLocalizedHtmlString("Account_Name")'
+            lasttransactiondate='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date")'
+            lasttransactionamount='@SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount")'
+            bankname='@SharedLocalizer.GetLocalizedHtmlString("Bank_Name")'
+            bankdescription='@SharedLocalizer.GetLocalizedHtmlString("Bank_Description")'
+            walletmode='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode")'
+            walletmodename='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Name")'
+            walletmodedescription='@SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Description")'
+            norecord='@SharedLocalizer.GetLocalizedHtmlString("No_Record")'
+            memberinfo='@SharedLocalizer.GetLocalizedHtmlString("Member_Info")'
+            withdrawaccount='@SharedLocalizer.GetLocalizedHtmlString("Withdraw_Account")'
+            accountchange='@SharedLocalizer.GetLocalizedHtmlString("Account_Change")'
+            depositwithdraw='@SharedLocalizer.GetLocalizedHtmlString("Deposit_Withdraw")'
+            transferrecord='@SharedLocalizer.GetLocalizedHtmlString("Transfer_Record")'
+            promotionrecord='@SharedLocalizer.GetLocalizedHtmlString("Promotion_Record")'
+            commissionrecord='@SharedLocalizer.GetLocalizedHtmlString("Commission_Record")'
+            loginlogs='@SharedLocalizer.GetLocalizedHtmlString("Login_Logs")'
+            basicinfo='@SharedLocalizer.GetLocalizedHtmlString("Basic_Info")'
+            risktag='@SharedLocalizer.GetLocalizedHtmlString("Risk_Tag")'
+            accountinfo='@SharedLocalizer.GetLocalizedHtmlString("Account_Info")'
+            fundinfo='@SharedLocalizer.GetLocalizedHtmlString("Fund_Info")'
+            depositcount='@SharedLocalizer.GetLocalizedHtmlString("Deposit_Count")'
+            depositamount='@SharedLocalizer.GetLocalizedHtmlString("Deposit_Amount")'
+            withdrawcount='@SharedLocalizer.GetLocalizedHtmlString("Withdraw_Count")'
+            withdrawamount='@SharedLocalizer.GetLocalizedHtmlString("Withdraw_Amount")'
+            balance='@SharedLocalizer.GetLocalizedHtmlString("Balance")'
+            operationinfo='@SharedLocalizer.GetLocalizedHtmlString("Operation_Info")'
+            date='@SharedLocalizer.GetLocalizedHtmlString("Date")'
+            sessioncode='@SharedLocalizer.GetLocalizedHtmlString("Session_Code")'
+            clientid='@SharedLocalizer.GetLocalizedHtmlString("Client_ID")'
+            ipaddress='@SharedLocalizer.GetLocalizedHtmlString("IP_Address")'
+            useragent='@SharedLocalizer.GetLocalizedHtmlString("User_Agent")'
+            location='@SharedLocalizer.GetLocalizedHtmlString("Location")'
+            coordinate='@SharedLocalizer.GetLocalizedHtmlString("Coordinate")'
+            timezone='@SharedLocalizer.GetLocalizedHtmlString("Timezone")'
+            isp='@SharedLocalizer.GetLocalizedHtmlString("ISP")'
+            language='@SharedLocalizer.GetLocalizedHtmlString("Language")'
+            datecreate= '@SharedLocalizer.GetLocalizedHtmlString("DateCreate")'
+            transactiontype= '@SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr")'
+            currency= '@SharedLocalizer.GetLocalizedHtmlString("Currency_Name")'
+            amount= '@SharedLocalizer.GetLocalizedHtmlString("Amount")'
+            senderusername= '@SharedLocalizer.GetLocalizedHtmlString("SenderUsername")'
+            senderacctype= '@SharedLocalizer.GetLocalizedHtmlString("SenderAccTypeDescr")'
+            senderbalbefore= '@SharedLocalizer.GetLocalizedHtmlString("SenderBalBefore")'
+            snederbalafter= '@SharedLocalizer.GetLocalizedHtmlString("SenderBalAfter")'
+            receiverusername= '@SharedLocalizer.GetLocalizedHtmlString("ReceiverUsername")'
+            receiveracctype='@SharedLocalizer.GetLocalizedHtmlString("ReceiverAccTypeDescr")'
+            receiverbalbefore= '@SharedLocalizer.GetLocalizedHtmlString("ReceiverBalBefore")'
+            receiverbalafter= '@SharedLocalizer.GetLocalizedHtmlString("ReceiverBalAfter")'
+>
+</dialog2>
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+        var Transfer_Balance = @Html.Raw(Json.Serialize(ViewBag.Transfer_Balance));
+        var Proceed = @Html.Raw(Json.Serialize(ViewBag.Proceed));
+        var Cancel = @Html.Raw(Json.Serialize(ViewBag.Cancel));
+        var Close = @Html.Raw(Json.Serialize(ViewBag.Close));
+        var Please_Select_Transfer_In_Out = @Html.Raw(Json.Serialize(ViewBag.Please_Select_Transfer_In_Out));
+        var Please_Enter_Valid_Number = @Html.Raw(Json.Serialize(ViewBag.Please_Enter_Valid_Number));
+        var Confirm_Transfer = @Html.Raw(Json.Serialize(ViewBag.Confirm_Transfer));
+        var Are_you_sure = @Html.Raw(Json.Serialize(ViewBag.Are_you_sure));
+        var Yes_Transfer = @Html.Raw(Json.Serialize(ViewBag.Yes_Transfer));
+        var Balance_transfer_successfully = @Html.Raw(Json.Serialize(ViewBag.Balance_transfer_successfully));
+        var Error_Occur = @Html.Raw(Json.Serialize(ViewBag.Error_Occur));
+        var TransferIn = @Html.Raw(Json.Serialize(ViewBag.TransferIn));
+        var TransferOut = @Html.Raw(Json.Serialize(ViewBag.TransferOut));
+        var Error1 = @Html.Raw(Json.Serialize(ViewBag.Error));
+        var Success = @Html.Raw(Json.Serialize(ViewBag.Success));
+        var From = @Html.Raw(Json.Serialize(ViewBag.From));
+        var To = @Html.Raw(Json.Serialize(ViewBag.To));
+    </script>
+
+    <script>
+        var memberparentid = '@ViewBag.MemberParentId';
+        var currentUsername = '@ViewBag.CurrentUsername';
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    
+    <script src="~/dist/agentIndex.bundle.js"></script>
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+}

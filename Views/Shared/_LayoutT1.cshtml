@@ -1,0 +1,224 @@
+@* 261208.r24: brand subtitle restored and renamed "Agent Console" -> "Shareholder Console" (brandSub variable). Nothing else changed from r23.
+   261208.r23: removed the "Agent Console" subtitle under the brand name (brandSub variable and <small> element). Nothing else changed from r22.
+   r1: the T1 Agent Console layout (sidebar rail, top bar, header, footer), built from the T1 dashboard.html.
+   It keeps everything the old _Layout needs: Vue root #app, the sections, main.bundle.css/js, window.i18n, the TempData toasts,
+   the logout confirmation, the balances (same element ids), the language form (same ids).
+   IMPORTANT: no <script> inside #app (Vue compiles #app as a template). Scripts are after it, like in the old layout. *@
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Models;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Config;
+@using Microsoft.AspNetCore.Localization;
+@using Microsoft.Extensions.Options;
+@using System.Text.Json
+@inject IOptions<GlobalSettings> GlobalSettings;
+
+@{
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+
+    // brand: change the texts here only
+    string brandLogo = "T1";
+    string brandName = "T1 Gaming";
+    string brandSub = "Shareholder Console";
+    string brandShort = "T1";
+
+    string userName = sessionProfile.Username ?? "";
+    string userLetter = userName.Length > 0 ? userName.Substring(0, 1).ToUpperInvariant() : "?";
+    string pageCulture = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture.Name ?? "en";
+
+    string ctrl = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
+    string act = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
+    bool onHome = string.Equals(ctrl, "Home", StringComparison.OrdinalIgnoreCase) && string.Equals(act, "Index", StringComparison.OrdinalIgnoreCase);
+
+    // the messages for the toastr toasts: HTML-encoded (like Razor did in the old layout) and then written as a JSON string
+    string MsgJs(string key) => JsonSerializer.Serialize(System.Net.WebUtility.HtmlEncode(TempData[key]?.ToString() ?? ""));
+}
+
+<!DOCTYPE html>
+<html lang="@pageCulture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex">
+    <title>@ViewData["Title"] - @GlobalSettings.Value.SYSTEM_NAME</title>
+
+    @* order matters: Bootstrap/AdminLTE bundle first, then T1, then the bridge that restyles the old pages *@
+    <link rel="stylesheet" href="~/dist/main.bundle.css" />
+    <link rel="stylesheet" href="~/css/t1.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/t1-bridge.css" asp-append-version="true" />
+    @RenderSection("Stylesheets", required: false)
+</head>
+<body id="page-top">
+    <script>
+        document.body.classList.add('preload');
+        try { if (localStorage.getItem('t1-nav') !== 'c') document.body.classList.add('nav-x'); } catch (e) { document.body.classList.add('nav-x'); }
+    </script>
+
+    <div id="app" class="t1-app">
+        <nav class="rail" id="rail" aria-label="Main navigation">
+            <button type="button" class="r-close" id="navClose" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Close_Menu").Value"><i class="ph ph-x"></i></button>
+            <a class="brand" asp-action="Index" asp-controller="Home"><div class="logo">@brandLogo</div><span class="nl"><b>@brandName</b><small>@brandSub</small></span></a>
+
+            <partial name="_SideBarT1" />
+
+            <button type="button" class="r-btn r-tog" id="navTog" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Collapse_Menu").Value" data-collapse="@SharedLocalizer.GetLocalizedHtmlString("Collapse_Menu").Value" data-expand="@SharedLocalizer.GetLocalizedHtmlString("Expand_Menu").Value" aria-expanded="true"><i class="ph ph-caret-double-right"></i><span class="nl">@SharedLocalizer.GetLocalizedHtmlString("Collapse_Menu")</span><span class="tip">@SharedLocalizer.GetLocalizedHtmlString("Collapse_Menu")</span></button>
+            <div class="r-user">
+                <div class="r-foot"><div class="av" data-username="@userName">@userLetter</div><span class="nl"><b>@userName</b><small>@("@" + userName)</small></span></div>
+                <div class="r-acct" id="railAcct"><div class="bal">
+                    <a asp-action="Index" asp-controller="AgentConvert" id="totalAssetLink2" title="@SharedLocalizer.GetLocalizedHtmlString("Cash_Balance").Value"><small>@SharedLocalizer.GetLocalizedHtmlString("Rail_Cash")</small><b id="CashBalance">0.00</b></a>
+                    <a asp-action="Index" asp-controller="AgentAdjustmentCreditReport" id="totalAssetLink3" title="@SharedLocalizer.GetLocalizedHtmlString("Credit_Balance").Value"><small>@SharedLocalizer.GetLocalizedHtmlString("Rail_Credit")</small><b id="CreditBalance">0.00</b></a>
+                    <div id="totalAssetLink1" title="@SharedLocalizer.GetLocalizedHtmlString("Campaign_Balance").Value"><small>@SharedLocalizer.GetLocalizedHtmlString("Rail_Campaign")</small><b id="CampaignBalance">0.00</b></div>
+                </div></div>
+                <input type="hidden" id="memberid" value="@sessionProfile.MemberId">
+            </div>
+        </nav>
+        <div class="scrim" id="scrim"></div>
+        <div class="fly" id="fly"><h4 id="flyTitle"></h4><div id="flyLinks"></div></div>
+
+        <div class="main">
+            <div class="topbar" id="topbar">
+                <div class="h-right">
+                    <button type="button" class="ibtn burger" id="burger" aria-label="@SharedLocalizer.GetLocalizedHtmlString("Open_Menu").Value" aria-expanded="false" aria-controls="rail"><i class="ph ph-list"></i></button>
+                    <partial name="_LanguageT1Partial" />
+                    <a class="ibtn" id="logoutLink" href="#" role="button" onclick="logout(); return false;" aria-label="@SharedLocalizer.GetLocalizedHtmlString("lbl_logout").Value"><i class="ph ph-sign-out"></i><span class="t">@SharedLocalizer.GetLocalizedHtmlString("lbl_logout")</span></a>
+                </div>
+            </div>
+            <header class="head">
+                <div>
+                    @if (onHome)
+                    {
+                        <h1 id="greet" data-greet="1" data-name="@userName" data-morning="@SharedLocalizer.GetLocalizedHtmlString("Good_Morning").Value" data-afternoon="@SharedLocalizer.GetLocalizedHtmlString("Good_Afternoon").Value" data-evening="@SharedLocalizer.GetLocalizedHtmlString("Good_Evening").Value">@userName</h1>
+                    }
+                    else
+                    {
+                        <h1>@ViewData["Title"]</h1>
+                    }
+                    <div class="sub"><span class="live"></span><span id="clock"></span></div>
+                </div>
+            </header>
+
+            <div class="t1-content">
+                @RenderBody()
+            </div>
+
+            <div class="footer">@SharedLocalizer.GetLocalizedHtmlString("Copyright") &copy; @brandShort @DateTime.Now.Year.ToString() &middot; @SharedLocalizer.GetLocalizedHtmlString("Version") 1.0.0</div>
+        </div>
+        <div class="toast" id="toast" role="status"></div>
+    </div><!-- #app -->
+
+    <script>
+        const protocol = "@Context.Request.Scheme";
+        const controllerName = '@ViewContext.RouteData.Values["Controller"].ToString().ToLower()';
+        const actionName = '@ViewContext.RouteData.Values["Action"].ToString().ToLower()';
+        const baseUrl = "@Context.Request.PathBase";
+        const host = "@Context.Request.Host";
+        const queryStr = '@Context.Request.Query["actionType"]';
+    </script>
+
+    <partial name="_I18nScript" />
+
+    <script src="~/dist/main.bundle.js"></script>
+    @{
+        if (TempData.ContainsKey("SUCCESS"))
+        {
+            <script>
+                Toastr('success', @Html.Raw(MsgJs("SUCCESS")));
+            </script>
+        }
+        if (TempData.ContainsKey("ERROR"))
+        {
+            <script>
+                Toastr('error', @Html.Raw(MsgJs("ERROR")));
+            </script>
+        }
+        if (TempData.ContainsKey("WARNING"))
+        {
+            <script>
+                Toastr('warning', @Html.Raw(MsgJs("WARNING")));
+            </script>
+        }
+    }
+    @RenderSection("Scripts", required: false)
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script>
+        function logout() {
+            function htmlDecode(input) {
+                var doc = new DOMParser().parseFromString(input, "text/html");
+                return doc.documentElement.textContent;
+            }
+
+            Swal.fire({
+                title: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Confirmation")',
+                text: htmlDecode('@SharedLocalizer.GetLocalizedHtmlString("Logout_Title")'),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Yes")',
+                cancelButtonText: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Cancel")',
+                allowOutsideClick: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("Logout", "Login")',
+                        method: 'GET',
+                        success: function () {
+                            window.location.href = '@Url.Action("Login", "Login")';
+                        },
+                        error: function () {
+                            console.error('@SharedLocalizer.GetLocalizedHtmlString("Logout_Fail")');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+    <script src="~/lib/axios/axios.min.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            getTotalAsset();
+        });
+
+        function getTotalAsset() {
+            // Set default 0.00 immediately so spans never show blank
+            document.getElementById("CampaignBalance").textContent = "0.00";
+            document.getElementById("CashBalance").textContent     = "0.00";
+            document.getElementById("CreditBalance").textContent   = "0.00";
+
+            axios.get(`${baseUrl}/UserProfile/GetTotalAsset`)
+            .then(function (response) {
+                if (response.status === 200) {
+                    var list = response.data.memberWalletBalanceModel || [];
+
+                    function formatBalance(value) {
+                        return (Math.floor(Number(value) * 100) / 100)
+                            .toFixed(2)
+                            .replace(/\d(?=(\d{3})+\.)/g, '$&,');
+                    }
+
+                    var campaign = list.find(x => x.type === "CampaignBalance");
+                    if (campaign) {
+                        document.getElementById("CampaignBalance").textContent = formatBalance(campaign.value);
+                    }
+
+                    var cash = list.find(x => x.type === "CashBalance");
+                    if (cash) {
+                        document.getElementById("CashBalance").textContent = formatBalance(cash.value);
+                    }
+
+                    var credit = list.find(x => x.type === "CreditBalance");
+                    if (credit) {
+                        document.getElementById("CreditBalance").textContent = formatBalance(credit.value);
+                    }
+                }
+            })
+            .catch(function (error) {
+                console.error("GetTotalAsset failed:", error);
+                // spans already show 0.00 from the default set above — no blank
+            });
+        }
+    </script>
+    <script src="~/js/t1-shell.js" asp-append-version="true"></script>
+</body>
+</html>

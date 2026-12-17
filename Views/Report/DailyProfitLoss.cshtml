@@ -1,0 +1,572 @@
+@using netcore6Project.Config;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@model netcore6Project.Models.MemberReportModel;
+
+@{
+    ViewData["Title"] = "Report Daily Profit And Loss";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .noborder {
+            border-bottom: none !important;
+        }
+        th#VueTables_th--LoginUsername {
+            border-top: none !important;
+        }
+        .select2-selection__rendered .select2-selection__choice {
+            color: black !important; 
+            background-color: white !important;
+            border: 1px solid blue !important; 
+        }
+        .select2-selection__rendered .select2-selection__choice:hover {
+            background-color: lightgray;
+            color: black; 
+            border: 1px solid darkgray;
+        }
+        .select2-container--default .select2-results {
+            max-height: 200px;  
+        }
+        .select2-container--default .select2-selection--single {
+            min-height: 33.2px; 
+            padding: 5px; 
+            border: 1px solid #ced4da; 
+            background-color: white; 
+        }
+        .select2-container {
+            width: 100% !important;  
+        }
+
+        .select2-selection__rendered {
+            width: 100% !important; 
+        }
+        .bar-container {
+            position: relative;
+            width: 120px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        .bar-center {
+            position: absolute;
+            left: 50%;
+            top: -4px;
+            width: 2px;
+            height: 14px;
+            background: red;
+        }
+
+        .bar-indicator {
+            position: absolute;
+            top: -2px;
+            width: 10px;
+            height: 10px;
+            background: #007bff;
+            border-radius: 50%;
+            transform: translateX(-50%);
+        }
+        .range-wrapper {
+            width: 100px; /* fixed width for the scrollbar */
+            overflow: hidden;
+        }
+
+        .range-wrapper input[type="range"] {
+            width: 100%; /* fill the container without expanding the column */
+            box-sizing: border-box;
+        }
+
+        .text-red { color: red; }
+        .text-green { color: green; }
+        .text-primary { color: blue; } /* optional, just to distinguish 100% */
+
+    </style>
+}
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Daily_Profit_And_Loss")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Approve")", "url": "", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Daily_Profit_And_Loss")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <div class="row">
+            <div class="form-group col-12 col-md-6">
+                <div class="row align-items-center">
+                    <div class="col-sm-12 col-md-6">
+                        <label for="ToDate" class="form-label d-block">
+                            @SharedLocalizer.GetLocalizedHtmlString("Filter__Date") :
+                        </label>
+                        <date-picker-to-date ref="datepickertodate"></date-picker-to-date>
+                    </div>
+                    <input type="hidden" name="BaseCurrency" ref="baseCurrency" value="@ViewBag.BaseCurrency">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-right">
+                <button type="button" class="btn btn-info" v-on:click="onSearch()"><i class="fa fa-search" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Search")</button>
+                <button type="button" class="btn btn-outline-info" v-on:click="resetFilters()"><i class="fas fa-sync-alt"></i> @SharedLocalizer.GetLocalizedHtmlString("Reset")</button>
+            </div> 
+        </div>
+
+        <div class="row mt-3 table-container">
+            <div class="col-12 table-responsive firstcolumn">
+                <input id="headings" type="hidden" value='{ "GCategoryId": "@SharedLocalizer.GetLocalizedHtmlString("GCategoryId")", 
+                                                            "Name": "@SharedLocalizer.GetLocalizedHtmlString("Name1")",
+                                                            "TotalStake": "@SharedLocalizer.GetLocalizedHtmlString("Sales")",
+                                                            "TotalValid": "@SharedLocalizer.GetLocalizedHtmlString("TotalValid")",
+                                                            "TotalPayout": "@SharedLocalizer.GetLocalizedHtmlString("Payout")",
+                                                            "Gross": "@SharedLocalizer.GetLocalizedHtmlString("Gross")",
+                                                            "TotalExpenses": "@SharedLocalizer.GetLocalizedHtmlString("Expenses")",
+                                                            "Net": "@SharedLocalizer.GetLocalizedHtmlString("Net")",
+                                                            "RecStakePercent": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedPercentageStake")",
+                                                            "RecStakeAmount": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedStakeAmount")",
+                                                            "RecExpensesPercent": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedPercentageExpenses")",
+                                                            "RecExpensesAmount": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedExpensesAmount")",
+                                                            "RecPayoutPercent": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedPercentage")",
+                                                            "RecPayoutAmount": "@SharedLocalizer.GetLocalizedHtmlString("AdjustedPayoutAmount")",
+                                                            "Actions": "@SharedLocalizer.GetLocalizedHtmlString("Actions")",
+                                                            "Action2": "@SharedLocalizer.GetLocalizedHtmlString("Adjust_Percentage")"                                                   
+                                                            }'>
+                <v-server-table :columns="comColumns(true, ['GCategoryId', 'TotalValid', 'Action2', 'RecPayoutPercent', 'RecPayoutAmount', 'RecStakeAmount', 'RecExpensesAmount', 'RecStakePercent', 'RecExpensesPercent'])" :options="options" ref="datatable">
+                    <template slot="TotalStake" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                                <div>{{ formatMoney(row.TotalStake) }}</div>
+                                <div class="stake-adjusted" :data-stake="row.TotalStake" style="display:none;">
+                                    <span class="stake-amount-display">
+                                        {{ formatMoney(row.RecStakeAmount) }}
+                                    </span>
+                                </div>
+                                <small class="stake-percent-display d-none">{{ row.RecStakePercent }}%</small>
+                                <input type="number"
+                                    class="form-control stake-input me-2"
+                                    style="width:150px"
+                                    :value="row.RecStakeAmount"
+                                    :data-categoryname="row.Name"
+                                    :data-gcategoryid="row.GCategoryId"/>
+                            </div>
+                        </div>
+                    </template>
+                    <template slot="TotalPayout" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                                <div class="payout-original">
+                                    {{ formatMoney(row.TotalPayout) }}
+                                </div>
+                                <div class="d-flex align-items-center mt-1">
+                                    <div class="payout-adjusted me-2" :data-payout="row.TotalPayout">
+                                        <span class="payout-amount-display" style="display:none;">
+                                            {{ formatMoney(row.RecPayoutAmount) }}
+                                        </span>
+                                    </div>
+                                        <input type="number"
+                                            class="form-control payout-input me-2"
+                                            style="width:150px"
+                                            :value="(parseFloat(String(row.RecPayoutAmount).replace(/,/g, '')) || 0).toFixed(8)"
+                                            :data-categoryname="row.Name"
+                                            :data-gcategoryid="row.GCategoryId"/>
+                                    &nbsp; <span>(</span><small class="payout-percent-display">{{ (100-row.RecPayoutPercent) }}%</small><span>)</span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                            </div>
+                        </div>
+                    </template>
+
+                    <template slot="Gross" slot-scope="{ row }">
+                        <span>{{ formatMoney(row.Gross) }}</span><br />
+                        <span :class="{
+                                'text-red': (row.TotalStake - (row.TotalPayout * (row.RecPayoutPercent || 100) / 100)) < 0,
+                                'text-green': (row.TotalStake - (row.TotalPayout * (row.RecPayoutPercent || 100) / 100)) > 0,
+                                'text': (row.TotalStake - (row.TotalPayout * (row.RecPayoutPercent || 100) / 100)) === 0
+                            }"
+                            class="gross-adjusted">
+                            <span>{{ formatMoney((row.TotalStake * row.RecStakePercent  / 100) -(row.TotalPayout * row.RecPayoutPercent  / 100)) }}</span>
+                        </span>
+                    </template>
+                    <template slot="TotalExpenses" slot-scope="{ row }">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="me-3">
+                                <div class="expense-original">
+                                    {{ formatMoney(row.TotalExpenses) }}
+                                </div>
+                                <div class="d-flex align-items-center mt-1">
+                                    <div class="expense-adjusted me-2" :data-expense="row.TotalExpenses">
+                                        <span class="expense-amount-display">
+                                            {{ formatMoney(row.RecExpensesAmount) }}
+                                        </span>
+                                    </div>
+                                    &nbsp; <span>(</span><small class="expense-percent-display">{{ formatMoney(row.RecExpensesPercent) }}%</small><span>)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template slot="Net" slot-scope="{ row }">
+                        <span>{{ formatMoney(row.Net) }}</span>
+                        <br />
+                        <span :class="{
+                                'text-red': adjustedNet(row) < 0,
+                                'text-green': adjustedNet(row) > 0,
+                                'text': adjustedNet(row) === 0
+                            }"
+                            class="net-adjusted"
+                            :data-gcategoryid="row.GCategoryId"
+                            :data-net="adjustedNet(row)">
+                            <span>{{ formatMoney(adjustedNet(row)) }}</span>
+                        </span>
+                    </template>
+
+                    <template slot="appendBody">
+                        <tr class="font-weight-bold bg-light">
+                        <td>@SharedLocalizer.GetLocalizedHtmlString("Total")</td>
+                        <td id="sumTotalStake">{{ formatMoney(sumTotalStake) }}
+                            <br><span id="sumAdjustTotalStake">0.00</span>
+                        </td>
+                        <td id="sumTotalPayout">
+                            {{ formatMoney(sumTotalPayout) }}
+                            <br><span id="sumAdjustTotalPayout">0.00</span>
+                        </td>
+                        <td id="sumGross">
+                            {{ formatMoney(sumGross) }}
+                            <br><span id="sumAdjustGross">0.00</span>
+                        </td>
+                        <td id="sumTotalExpenses">{{ formatMoney(sumTotalExpenses) }}
+                            <br><span id="sumAdjustTotalExpenses">0.00</span>
+                        </td>
+                        <td id="sumNet">
+                            {{ formatMoney(sumNet) }}
+                            <br><span id="sumAdjustNet">0.00</span>
+                        </td>
+                        <td>                        
+                            <button class="btn btn-primary" style="width: 100px;"
+                                    v-on:click="saveAllRows">
+                                @SharedLocalizer.GetLocalizedHtmlString("Save")
+                            </button>               
+                        </td>
+                    </tr>
+                    </template>
+                    <template slot="Actions" slot-scope="{ row }">
+                    </template>
+                </v-server-table>
+                @* <div class="rightRecord">
+                    <label>@SharedLocalizer.GetLocalizedHtmlString("Records"): </label>
+                    <select class="selecRecord" v-on:change="handleSelectChange($event.target.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div> *@
+            </div>     
+        </div>
+        <div class="row mt-4 table-container">
+            <div class="col-12 table-responsive">
+                <h5>@SharedLocalizer.GetLocalizedHtmlString("Downline")</h5>
+                <table class="table table-bordered table-striped">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Username")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Agent_PT") %</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Sales")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Payout")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Gross")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Expenses")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Net")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Income")</th>
+                            <th>@SharedLocalizer.GetLocalizedHtmlString("Action")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="row in downlines">
+                            <!-- MAIN ROW -->
+                            <tr :key="row.MemberId">
+                                <td>{{ row.LoginUsername }}</td>
+                                <td :id="'td_agentpt_' + row.MemberId">
+                                    {{
+                                        Number(row.Agent_PT) === 1
+                                        ? Number(row.Agent_PT) * 100
+                                        : 100 - (Number(row.Agent_PT) || 1) * 100
+                                    }}
+                                </td>
+                                <td>{{ formatMoney(row.StakeAmount) }}</td>
+                                <td>{{ formatMoney(row.PayoutAmount) }}</td>
+                                <td>{{ formatMoney(row.Gross) }}</td>
+                                <td>{{ formatMoney(row.ExpensesAmount) }}</td>
+                                <td>{{ formatMoney(row.Net) }}</td>
+                                <td :id="'td_newptamount_' + row.MemberId">{{ formatMoney(row.PT_Amount) }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" v-on:click="toggleDetails(row.MemberId)">
+                                    <i class="fa fa-search"></i>&nbsp;
+                                    {{ expandedMembers.has(row.MemberId) ? 'Hide' : 'Details' }}
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="expandedMembers.has(row.MemberId)" :key="row.MemberId + '-details'">
+                            <td colspan="10" class="bg-light">
+                                <table id="downlineTable" class="table table-sm table-bordered mb-0">
+                                    <thead>
+                                        <tr>
+                                        @*<th>Username</th>*@
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("GameCategory")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Sales")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Payout")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Gross")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Expenses")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Net")</th>
+                                        <th>@SharedLocalizer.GetLocalizedHtmlString("Income")</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in memberDetails[row.MemberId]" :key="item.Id">
+                                            @*<td>{{ item.loginUsername }}</td>*@
+                                            <td>{{ item.categoryName }}</td>
+                                            @*<td :id="'tr_sale_' + item.categoryName + '_' + item.memberId" :name="'update_' + item.categoryName" :id="item.memberId + '_' + item.gCategoryId">{{ formatMoney(item.stake) }}</td>*@
+                                            <td :id="'td_sale_' + item.categoryName + '_' + item.memberId" :name="'update_' + item.categoryName">{{ formatMoney(item.stake) }}</td>
+                                            <td>{{ formatMoney(item.payout) }}</td>
+                                            <td>{{ formatMoney(item.gross) }}</td>
+                                            <td>{{ formatMoney(item.expenses) }}</td>
+                                            <td :data-gcategoryid="item.gCategoryId">{{ formatMoney(item.net) }}</td>
+                                            <td :id="'td_income_' + item.categoryName + '_' + item.memberId"></td>
+                                        </tr>
+                                        <tr v-if="!memberDetails[row.MemberId]?.length">
+                                            <td colspan="7" class="text-center">No details found</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts
+{ 
+    <script>
+        var localizedText1 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText1));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+    </script>
+
+    <script>
+        var BaseCurrency = '@ViewBag.BaseCurrency';
+        var BaseCurrencyName = '@ViewBag.BaseCurrencyName';
+        var CurrentUserId = '@ViewBag.CurrentUserId';
+    </script>
+    
+    <script src="~/dist/dailyProfitLoss.bundle.js"></script>
+
+    <script>
+        function toogle_MoreFilter () {
+            var container = document.getElementById('more-container'),
+                ele_icon = document.getElementById('icon-toogle-more');
+
+            if (container.clientHeight > 0) {
+                container.style.height = 0;
+                ele_icon.className = 'fas fa-chevron-down';
+            } else {
+                container.style.height = container.scrollHeight + 'px';
+                ele_icon.className = 'fas fa-chevron-up';
+            }
+        }
+    </script>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+
+   
+    <script>
+        (function () {
+            window.InputStakeChange = function (stakeInput) {
+                // if stake change then update payout automatically (Override)
+                const rowCategory = stakeInput.getAttribute('data-categoryname');
+
+                const tableRows = document.querySelectorAll('.firstcolumn table tbody tr');
+                tableRows.forEach(row => {
+                    if (row.classList.contains('bg-light')) return;
+                    const rowInputPayout = row.querySelector('.payout-input');
+                    if (!rowInputPayout) return;
+                    if (rowInputPayout.getAttribute('data-categoryname') == rowCategory) {
+                        const rowEnteredStake = parseFloat(stakeInput.value.replace(/,/g,'')) || 0;
+                        const payoutPercentDisplay = row.querySelector('.payout-percent-display');
+                        const recPayoutPercent = Number(payoutPercentDisplay?.innerText.replace('%','')) || 100;
+                        const adjustedPayout = (rowEnteredStake * recPayoutPercent / 100);
+                        rowInputPayout.value = adjustedPayout;
+                    }
+                });
+
+                window.DisplayIncomeCalculation();
+            };
+            window.InputPayoutChange = function (stakeInput) {
+                window.DisplayIncomeCalculation();
+            };
+            window.DisplayIncomeCalculation = function () {
+                const tableRows = document.querySelectorAll('.firstcolumn table tbody tr');
+                if (!tableRows.length) return;
+
+                let adjustedStakeTotal = 0;
+                let adjustedPayoutTotal = 0;
+                let adjustedGrossTotal = 0;
+                let adjustedNetTotal = 0;
+                let adjustedExpenseTotal = 0;
+
+                tableRows.forEach(row => {
+                    if (row.classList.contains('bg-light')) return;
+
+                    //console.log(row);
+
+                    const rowInputStake = row.querySelector('.stake-input');
+                    const rowInputPayout = row.querySelector('.payout-input');
+                    
+                    if (!rowInputStake || !rowInputPayout) return;
+
+                    const rowCategory = rowInputStake.getAttribute('data-categoryname');
+
+                    const totalStake = Number(row.querySelector('.stake-adjusted')?.dataset.stake || 0);
+                    const stakeAmountDisplay = row.querySelector('.stake-amount-display');
+                    const stakePercentDisplay = row.querySelector('.stake-percent-display');
+                    const payoutAmountDisplay = row.querySelector('.payout-amount-display');
+                    const payoutPercentDisplay = row.querySelector('.payout-percent-display');
+                    const expenseAmountDisplay = row.querySelector('.expense-amount-display');
+                    const expensePercentDisplay = row.querySelector('.expense-percent-display');
+                    const grossEl = row.querySelector('.gross-adjusted span');
+                    const netEl = row.querySelector('.net-adjusted span');
+
+                    const rowEnteredStake = parseFloat(rowInputStake.value.replace(/,/g,'')) || 0;
+                    const stakePercent = totalStake === 0 ? 0 : (rowEnteredStake / totalStake) * 100;
+
+                    if(stakeAmountDisplay) stakeAmountDisplay.innerText = rowEnteredStake.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+                    if(stakePercentDisplay) stakePercentDisplay.innerText = stakePercent.toFixed(2) + "%";
+
+                    //const rowEnteredInput = parseFloat(rowInputPayout.value.replace(/,/g,'')) || 0;
+                    //console.log(rowEnteredInput);
+                    const recPayoutPercent = Number(payoutPercentDisplay?.innerText.replace('%','')) || 100;
+                    const adjustedPayout = parseFloat(rowInputPayout.value.replace(/,/g,'')) || 0;
+                    if(payoutAmountDisplay) payoutAmountDisplay.innerText = adjustedPayout.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+
+                    const recExpensePercent = Number(expensePercentDisplay?.innerText.replace('%','')) || 0;
+                    const adjustedExpense = (rowEnteredStake * recExpensePercent) / 100;
+                    if(expenseAmountDisplay) expenseAmountDisplay.innerText = adjustedExpense.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+
+                    const adjustedGross = rowEnteredStake - adjustedPayout;
+                    const adjustedNet = adjustedGross - adjustedExpense;
+                    if(grossEl) grossEl.innerText = adjustedGross.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+                    if(netEl) netEl.innerText = adjustedNet.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+
+                    // Accumulate totals
+                    adjustedStakeTotal += rowEnteredStake;
+                    adjustedPayoutTotal += adjustedPayout;
+                    adjustedGrossTotal += adjustedGross;
+                    adjustedNetTotal += adjustedNet;
+                    adjustedExpenseTotal += adjustedExpense;
+                    
+                    //console.log(`updateDownlineSale(`+rowCategory+`,`+adjustedNet+`,`+rowEnteredStake+`)`);
+                    updateDownlineSale(rowCategory, adjustedNet, rowEnteredStake);
+                });
+
+                // --- Update Footer ---
+                const format = n => n.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+                const updateEl = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = format(val); };
+                updateEl('sumAdjustTotalStake', adjustedStakeTotal);
+                updateEl('sumAdjustTotalPayout', adjustedPayoutTotal);
+                updateEl('sumAdjustTotalExpenses', adjustedExpenseTotal);
+                updateEl('sumAdjustGross', adjustedGrossTotal);
+                updateEl('sumAdjustNet', adjustedNetTotal);
+            };
+
+            // Trigger recalculation on input/change
+            document.addEventListener('input', e => { 
+                if(e.target.classList.contains('stake-input')) {
+                    window.InputStakeChange(e.target);
+                }
+                if(e.target.classList.contains('payout-input')) {
+                    window.InputPayoutChange(e.target);
+                }
+            });
+            document.addEventListener('change', e => { 
+                if(e.target.classList.contains('stake-input')) {
+                    window.InputStakeChange(e.target);
+                }
+                if(e.target.classList.contains('payout-input')) {
+                    window.InputPayoutChange(e.target);
+                }
+            });
+
+            // Initial calculation after DOM ready
+            window.addEventListener('DOMContentLoaded', () => {
+                window.DisplayIncomeCalculation(); // safe: loops through all inputs
+            });
+
+            function updateDownlineSale(categoryName, adjustedNet, rowEnteredStake) {
+                // --- Update Downline PT directly via DOM ---
+                document.querySelectorAll('td[name="update_' + categoryName + '"]').forEach(saleTd => {
+                    let saleId = saleTd.id;
+                    let incomeId = saleId.replace("sale", "income");
+                    let agentPtId = saleId.replace("sale_"+categoryName, "agentpt");
+                    
+                    let incomeTd = document.getElementById(incomeId);
+                    let agentPtTd = document.getElementById(agentPtId);
+                    //console.log(agentPtTd);
+                    //console.log(`Items saleId: `+saleId+`  ;  agentPtId:`+agentPtId+`  ;  incomeId:`+incomeId);
+                    if (incomeTd && agentPtTd) {
+                        const downlineStake = parseFloat(saleTd.innerText.replace(/,/g,'')) || 0;
+                        const downlineAgentPT = parseFloat(agentPtTd.innerText.replace(/,/g,''))/100 || 1;
+                        //console.log(downlineAgentPT);
+                        const downlineIncome = downlineStake !== 0 ? (downlineStake * (adjustedNet / rowEnteredStake || 0) * downlineAgentPT) : 0;
+                        //console.log(`Items downlineStake: `+downlineStake+`  ;  downlineIncome:`+downlineIncome+`  ;  downlineAgentPT:`+downlineAgentPT);
+                        incomeTd.innerText = downlineIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                    // Get memberId from saleId
+                    const parts = saleId.split('_');
+                    const memberId = parts[parts.length - 1];
+
+                    // After updating income cell
+                    updateMemberTotalIncome(memberId);
+                });
+                
+            }
+
+            function updateMemberTotalIncome(memberId) {
+            let total = 0;
+            document
+                .querySelectorAll(`td[id^="td_income_"][id$="_${memberId}"]`)
+                .forEach(td => {
+
+                    const value =
+                        parseFloat(td.innerText.replace(/,/g, '')) || 0;
+
+                    total += value;
+                });
+            const targetTd = document.getElementById(
+                `td_newptamount_${memberId}`
+            );
+
+            if (targetTd) {
+                targetTd.innerText = total.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+        }
+        })();
+    </script>
+
+
+
+    
+  
+
+}
+
+

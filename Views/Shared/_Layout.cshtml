@@ -1,0 +1,443 @@
+﻿@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Models;
+@using netcore6Project.HelperClass;
+@using netcore6Project.Config;
+@using Microsoft.Extensions.Options;
+@using System.Text.Json
+@inject IOptions<GlobalSettings> GlobalSettings;
+
+@{
+    UserProfile sessionProfile = new UserProfile(Context.Session.GetSession<byte[]>(Define.Application.SESSION_KEY));
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex"> 
+    <title>@ViewData["Title"] - @GlobalSettings.Value.SYSTEM_NAME</title>
+    @* AppName *@
+
+    <environment include="Development">
+        <link rel="stylesheet" href="~/dist/main.bundle.css" />
+    </environment>
+    <environment exclude="Development">
+        <link rel="stylesheet" href="~/dist/main.bundle.css" />
+    </environment>
+    @RenderSection("Stylesheets", required: false)
+    <style>
+        div.image.style {
+            padding-top: 12px;
+        }
+        .logo-container {
+            position: absolute;        /* optional, for any absolute positioning if needed */
+            width: 100%;               /* full width of parent */
+            height: 55px;             /* adjust height as needed */
+            display: flex;
+            justify-content: center;   /* horizontal center */
+            align-items: center;       /* vertical center */
+            overflow: hidden;  
+            padding-top: 5px;        /* optional: hide overflow if image is too big */
+            margin:0 auto
+        }
+
+        @* .logo-image {
+            max-height: 100%;          /* fit inside container height */
+            max-width: 100%;           /* fit inside container width */
+            object-fit: contain;       /* maintain aspect ratio */
+        } *@
+        .navbar-logo {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none; /* allow clicks to pass through to left/right nav */
+        }
+
+        .navbar-logo .logo-image {
+            height: 55px;
+            width: auto;
+        }
+    </style>
+</head>
+<body id="page-top" class="hold-transition sidebar-mini layout-fixed">
+    <div id="app" class="wrapper">
+        <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+            <!-- Left navbar links -->
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+                </li>
+                <li class="nav-item d-none d-sm-inline-block">
+                    <div id="clock">
+                    </div>
+                </li>
+            </ul>
+            <a href="#" class="navbar-logo">
+                <img src="/X9Logo.png" alt="Agent BO" class="logo-image">
+            </a>
+            @* <div class="logo-container">
+                <img src="/X9Logo.png" alt="Agent BO" class="logo-image">
+            </div> *@
+            <!-- Right navbar links -->
+            <ul class="navbar-nav ml-auto">
+                <!-- Navbar Search -->
+                <li class="nav-item dropdown no-arrow mx-1">
+                    <a class="nav-link dropdown-toggle" href="#" id="messagesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fa fa-language fa-lg"></i>
+                        <span class="d-none d-sm-inline">@SharedLocalizer.GetLocalizedHtmlString("Language")</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right w-200" style="width: 270px;" aria-labelledby="languageDropdown">
+                        @await Html.PartialAsync("_SelectLanguagePartial")
+                    </div>
+                </li>
+                <li class="nav-item">
+                    <a id="logoutLink" href="#" class="nav-link" role="button" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span class="d-none d-sm-inline">@SharedLocalizer.GetLocalizedHtmlString("lbl_logout")</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Sidebar Container -->
+        <aside class="main-sidebar sidebar-dark-primary elevation-4">
+            <!-- Brand Logo -->
+            <a class="brand-link" asp-action="Index" asp-controller="Home">
+                <span class="brand-text font-weight-light">X9</span>
+            </a>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Sidebar user (optional) -->
+                <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+                    <div class="image style">
+                        @* <a asp-action="Index" asp-controller="UserProfile" id="index-userprofile" class="img-circle elevation-2"><i class="fa fa-user" style="font-size: 26px" aria-hidden="true"></i></a> *@
+                        <a id="" class="img-circle elevation-2"><i class="fa fa-user" style="font-size: 26px" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="info">
+                        @* <a asp-action="Index" asp-controller="UserProfile" id="index-userprofile" class="d-block" style="text-transform: capitalize">@sessionProfile.Username</a> *@
+                        <a id="" class="d-block" style="text-transform: capitalize; font-size: 12px;">@sessionProfile.Username</a>
+                        <a id="totalAssetLink1" class="d-block" style="text-transform: capitalize; font-size: 12px;" title="Campaign Balance"><i class="fa fa-suitcase"></i> : <span id="CampaignBalance"></span></a>
+                        <a id="totalAssetLink2" class="d-block" style="text-transform: capitalize; font-size: 12px;" title="Cash Balance"><i class="fa fa-money-bill"></i> : <span id="CashBalance"></span></a>
+                        <a id="totalAssetLink3" class="d-block" style="text-transform: capitalize; font-size: 12px;" title="Credit Balance"><i class="fas fa-credit-card"></i> : <span id="CreditBalance"></span></a>
+                        <input type="hidden" id="memberid" value="@sessionProfile.MemberId">
+                    </div>
+                </div>
+
+                <!-- Sidebar Menu -->
+                <nav class="mt-2">
+                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+                        <partial name="_SideBar" />
+                    </ul>
+                </nav>
+            </div>
+        </aside><!-- /.sidebar -->
+
+        <!-- Content Wrapper. Contains page content -->
+        <div class="content-wrapper">
+            <!-- Main content -->
+            <section class="content">
+                    @RenderBody()
+            </section>
+
+        </div>
+        <!-- /.content-wrapper -->
+
+        <footer class="main-footer">
+            <div class="float-right d-none d-sm-block">
+                <b>Version</b> 1.0.0
+            </div>
+            <strong>Copyright &copy; X9 @DateTime.Now.Year.ToString()</strong>
+        </footer>
+    </div><!-- Site wrapper -->
+
+    <script>
+        const protocol = "@Context.Request.Scheme";
+        const controllerName = '@ViewContext.RouteData.Values["Controller"].ToString().ToLower()';
+        const actionName = '@ViewContext.RouteData.Values["Action"].ToString().ToLower()';
+        const baseUrl = "@Context.Request.PathBase";
+        const host = "@Context.Request.Host";
+        const queryStr = '@Context.Request.Query["actionType"]';
+    </script>
+
+    <script>
+        window.i18n = {
+            currency: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Currency_Name").Value)),
+            nocurrency: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("No_Currency").Value)),
+            username: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Username").Value)),
+            referralcode: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Referral_Code").Value)),
+            registerip: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Register_IP").Value)),
+            recentactiveip: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Recent_Active_IP").Value)),
+            registerlocation: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Register_Location").Value)),
+            fullname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Full_Name").Value)),
+            memberrank: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Member_Rank").Value)),
+            emailaddress: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Email_Address").Value)),
+            mobilenumber: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Mobile_Number").Value)),
+            allowlogin: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Allow_Login").Value)),
+            enable: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Enable").Value)),
+            disable: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Disable").Value)),
+            allowplaygame: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Allow_Play_Game").Value)),
+            allowreferral: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Allow_Referral").Value)),
+            status: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Status").Value)),
+            active: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Active").Value)),
+            inactive: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Inactive").Value)),
+            registerdate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Register_Date").Value)),
+            lastlogindate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Last_Login_Date").Value)),
+            uplinename: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Upline_Name").Value)),
+            remark: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Remark").Value)),
+            memberid: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Member_ID").Value)),
+
+            accountnumber: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Number").Value)),
+            accountname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Name").Value)),
+            lasttransactiondate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date").Value)),
+            lasttransactionamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount").Value)),
+            bankname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Bank_Name").Value)),
+            bankdescription: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Bank_Description").Value)),
+
+            walletmode: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode").Value)),
+            walletmodename: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Name").Value)),
+            walletmodedescription: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Wallet_Mode_Description").Value)),
+
+            norecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("No_Record").Value)),
+
+            memberinfo: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Member_Info").Value)),
+            withdrawaccount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Withdraw_Account").Value)),
+            accountchange: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Wallet_Log").Value)),
+            depositwithdraw: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Deposit_Withdraw").Value)),
+            transferrecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Transfer_Record").Value)),
+            promotionrecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Promotion_Record").Value)),
+            commissionrecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Commission_Record").Value)),
+            loginlogs: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Login_Logs").Value)),
+
+            basicinfo: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Basic_Info").Value)),
+            risktag: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Risk_Tag").Value)),
+            accountinfo: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Info").Value)),
+            fundinfo: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Fund_Info").Value)),
+
+            depositcount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Deposit_Count").Value)),
+            depositamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Deposit_Amount").Value)),
+            withdrawcount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Withdraw_Count").Value)),
+            withdrawamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Withdraw_Amount").Value)),
+            balance: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Balance").Value)),
+
+            operationinfo: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Operation_Info").Value)),
+
+            date: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Date").Value)),
+            sessioncode: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Session_Code").Value)),
+            clientid: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Client_ID").Value)),
+            ipaddress: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("IP_Address").Value)),
+            useragent: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("User_Agent").Value)),
+            location: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Location").Value)),
+            coordinate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Coordinate").Value)),
+            timezone: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Timezone").Value)),
+            isp: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ISP").Value)),
+            language: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Language").Value)),
+
+            datecreate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateCreate").Value)),
+            transactiontype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("TransTypeDescr").Value)),
+            amount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Amount").Value)),
+
+            senderusername: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("SenderUsername").Value)),
+            senderacctype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("SenderAccTypeDescr").Value)),
+            senderbalbefore: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("SenderBalBefore").Value)),
+            senderbalafter: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("SenderBalAfter").Value)),
+
+            receiverusername: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReceiverUsername").Value)),
+            receiveracctype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReceiverAccTypeDescr").Value)),
+            receiverbalbefore: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReceiverBalBefore").Value)),
+            receiverbalafter: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReceiverBalAfter").Value)),
+
+            referralrank: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReferralRank").Value)),
+            class1bonusamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BonusAmount_L1").Value)),
+            class2bonusamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BonusAmount_L2").Value)),
+            class3bonusamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BonusAmount_L3").Value)),
+
+            nocommisionrecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("nocommisionrecord").Value)),
+            norecordfound: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("NoRecordFound").Value)),
+            //new
+            search: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Search").Value)),
+            bank: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Bank").Value)),
+            account_no: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_No").Value)),
+            accountname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Account_Name").Value)),
+            descr: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Description").Value)),
+            last_transaction_date: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Date").Value)),
+            last_transaction_amount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Last_Transaction_Amount").Value)),
+            exttranscode: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ExtTransCode").Value)),
+            alltype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("All_Types").Value)),
+            balancebefore: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Balance_Before").Value)),
+            balanceafter: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Balance_After").Value)),
+            type: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Type").Value)),
+            vendor: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Vendor").Value)),
+            transcode: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("TransCode").Value)),
+            campaignname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("CampaignName").Value)),
+            activityname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ActivityName").Value)),
+            turnover: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Turnover").Value)),
+            transfer: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Transfer").Value)),
+            bonusin: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BonusIn").Value)),
+            actual: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Actual").Value)),
+            limit: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Limit").Value)),
+            bonus: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Bonus").Value)),
+            out: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Out").Value)),
+            nodatayet: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Nodatayet").Value)),
+            ok: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("OK").Value)),
+            sender: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("sender").Value)),
+            senderbal: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("senderbal").Value)),
+            receiver: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("receiver").Value)),
+            receiverbal: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("receiverbal").Value)),
+            acctype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("acctype").Value)),
+            before: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("before").Value)),
+            after: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("after").Value)),
+            transaction: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Transaction").Value)),
+            channeltype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ChannelType").Value)),
+            walletbank: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("WalletBank").Value)),
+            bankaccname: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BankAccName").Value)),
+            bankaccno: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("BankAccNo").Value)),
+            otp: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("OTP").Value)),
+            clientIdentifier: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ClientIdentifier").Value)),
+            ipvnums: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("IpvNums").Value)),
+            reqcount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("ReqCount").Value)),
+            respcount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("RespCount").Value)),
+            code: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Code").Value)),
+            dateissue: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateIssue").Value)),
+            dateexpiry: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateExpiry").Value)),
+            expiry: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Date_Expiry2").Value)),
+            dateverify: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateVerify").Value)),
+            otprecord: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("OTPRecord").Value)),
+            daterequest: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateRequest").Value)),
+            dateconfirm: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateConfirm").Value)),
+            game: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Game").Value)),
+            gamestake: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("GameStake").Value)),
+            gamepayout: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("GamePayout").Value)),
+            gameprofit: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("GameProfit").Value)),
+            datejoin: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("DateJoinSearch").Value)),
+            in: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("In").Value)),
+            transid: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Trans_Id").Value)),
+            wallettype: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Wallet_Type").Value)),
+            baseamount: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Base_Amount").Value)),
+            baserate: @Html.Raw(JsonSerializer.Serialize(SharedLocalizer.GetLocalizedHtmlString("Base_Rate").Value)),
+
+        };
+    </script>
+
+
+
+    <environment include="Development">
+        <script src="~/dist/main.bundle.js"></script>
+    </environment>
+    <environment exclude="Development">
+        <script src="~/dist/main.bundle.js"></script>
+    </environment>
+    @{
+        if (TempData.ContainsKey("SUCCESS"))
+        {
+            <script>
+                Toastr('success', '@TempData["SUCCESS"]');
+            </script>
+        }
+        if (TempData.ContainsKey("ERROR"))
+        {
+            <script>
+                Toastr('error', '@TempData["ERROR"]');
+            </script>
+        }
+        if (TempData.ContainsKey("WARNING"))
+        {
+            <script>
+                Toastr('warning', '@TempData["WARNING"]');
+            </script>
+        }
+    }
+    @RenderSection("Scripts", required: false)
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    @* <script src="https://cdn.jsdelivr.net/npm/sweetalert2@10"></script> *@  
+    <script>
+        function logout() {
+            function htmlDecode(input) {
+                var doc = new DOMParser().parseFromString(input, "text/html");
+                return doc.documentElement.textContent;
+            }
+
+            Swal.fire({
+                title: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Confirmation")',
+                text: htmlDecode('@SharedLocalizer.GetLocalizedHtmlString("Logout_Title")'),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Yes")',
+                cancelButtonText: '@SharedLocalizer.GetLocalizedHtmlString("Logout_Cancel")',
+                allowOutsideClick: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("Logout", "Login")',
+                        method: 'GET',
+                        success: function () {
+                            window.location.href = '@Url.Action("Login", "Login")';
+                        },
+                        error: function () {
+                            console.error('@SharedLocalizer.GetLocalizedHtmlString("Logout_Fail")');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+    @* <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script> *@ 
+    <script src="~/lib/axios/axios.min.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            getTotalAsset();
+        });
+
+        function getTotalAsset() {
+            // Set default 0.00 immediately so spans never show blank
+            document.getElementById("CampaignBalance").textContent = "0.00";
+            document.getElementById("CashBalance").textContent     = "0.00";
+            document.getElementById("CreditBalance").textContent   = "0.00";
+
+            axios.get(`${baseUrl}/UserProfile/GetTotalAsset`)
+            .then(function (response) {
+                if (response.status === 200) {
+                    var list = response.data.memberWalletBalanceModel || [];
+
+                    function formatBalance(value) {
+                        return (Math.floor(Number(value) * 100) / 100)
+                            .toFixed(2)
+                            .replace(/\d(?=(\d{3})+\.)/g, '$&,');
+                    }
+
+                    var campaign = list.find(x => x.type === "CampaignBalance");
+                    if (campaign) {
+                        document.getElementById("CampaignBalance").textContent = formatBalance(campaign.value);
+                    }
+
+                    var cash = list.find(x => x.type === "CashBalance");
+                    if (cash) {
+                        document.getElementById("CashBalance").textContent = formatBalance(cash.value);
+                    }
+
+                    var credit = list.find(x => x.type === "CreditBalance");
+                    if (credit) {
+                        document.getElementById("CreditBalance").textContent = formatBalance(credit.value);
+                    }
+                }
+            })
+            .catch(function (error) {
+                console.error("GetTotalAsset failed:", error);
+                // spans already show 0.00 from the default set above — no blank
+            });
+        }
+    </script>
+    
+
+
+        
+</body>
+</html>
+
+
+

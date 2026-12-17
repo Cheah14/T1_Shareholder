@@ -1,0 +1,222 @@
+@model netcore6Project.Models.TransferModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+@inject IConfiguration Configuration;
+@using Microsoft.Extensions.Configuration;
+
+@{
+    ViewData["Title"] = "Transfer Deposit Verify";
+    string ReceiptPath = @Configuration.GetSection("Config")["RECEIPTPATH"].ToString();
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .pdf-file {
+            position: relative;
+            padding-bottom: 90%; 
+            height: 0;
+            overflow: hidden;
+        }
+        .pdf-file embed {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+        input.form-control {
+            max-height: 38px;
+        }
+        label.form-control{
+            font-size: 0.85rem;
+        }
+        .form-group.col-6 label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+    </style>
+}  
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Transfer_Deposit_Verify")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Transaction")", "url": "/Transfer/TransferDeposit", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Bank_Deposit_Listing")", "url": "/Transfer/TransferDeposit", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Transfer_Deposit_Verify")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<form id="myForm" ref="form" asp-action="DepositDetail" method="POST" v-on:submit.prevent="onSubmit()">
+    <div class="card card-primary card-outline">
+        <div class="card-header">
+            <div class="col-12 text-right">
+                <a :href="'/Transfer/TransferDeposit/'"><button type="button" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a>
+                @if(Model.Status == "-")
+                {
+                    <button type="submit" class="btn btn-success"  v-on:click="onSubmit">@SharedLocalizer.GetLocalizedHtmlString("Accept")</button>
+                    <button type="button" class="btn btn-danger" v-on:click="onReject">@SharedLocalizer.GetLocalizedHtmlString("Reject")</button>
+                }
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="LoginUserName">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.LoginUsername</label></div>
+                                    <div><input type="hidden" name="LoginUsername" id="LoginUsername" value="@Model.LoginUsername"></div>
+                                    <div><input type="hidden" name="TRequestId" id="TRequestId" value="@Model.TRequestId"></div>
+                                </div>
+                                <div class="form-group col-6">
+                                    <label for="Currency Name">@SharedLocalizer.GetLocalizedHtmlString("Currency_Name") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.CurrencyName</label></div>
+                                    <div><input type="hidden" name="CurrencyName" id="CurrencyName" value="@Model.CurrencyName"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="Amount">@SharedLocalizer.GetLocalizedHtmlString("Amount") :</label>
+                                    <div><label type="number" class="form-control" readonly>@Model.Amount.ToString("F4")</label></div>
+                                    <div><input type="hidden" name="Amount" id="Amount" value="@Model.Amount"></div>
+                                </div>
+                                <div class="form-group col-6">
+                                    <label for="Rate">@SharedLocalizer.GetLocalizedHtmlString("Rate") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.Rate.ToString("F4")</label></div>
+                                    <div><input type="hidden" name="Rate" id="Rate" value="@Model.Rate"></div>
+                                </div>                       
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="Convert Rate Amount">@SharedLocalizer.GetLocalizedHtmlString("Convert_Rate_Amount") :</label>
+                                    <div><label type="text" id="resultLabel" class="form-control" readonly></label></div>
+                                </div>
+                                <div class="form-group col-6">
+                                    <label for="Bank Name">@SharedLocalizer.GetLocalizedHtmlString("Bank_Name") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.BankName</label></div>
+                                    <div><input type="hidden" name="BankName" id="BankName" value="@Model.BankName"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="Bank Account Holder">@SharedLocalizer.GetLocalizedHtmlString("Bank_Account_Holder") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.BankAccHolder</label></div>
+                                    <div><input type="hidden" name="BankAccHolder" id="BankAccHolder" value="@Model.BankAccHolder"></div>
+                                </div>
+                                <div class="form-group col-6">
+                                    <label for="Bank Account Number">@SharedLocalizer.GetLocalizedHtmlString("Bank_Account_Number") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.BankAccNo</label></div>
+                                    <div><input type="hidden" name="BankAccNo" id="BankAccNo" value="@Model.BankAccNo"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="DateCreate">@SharedLocalizer.GetLocalizedHtmlString("Date_Create") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.NewDateCreate</label></div>
+                                    <div><input type="hidden" name="DateCreate" id="DateCreate" value="@Model.DateCreate"></div>
+                                </div>   
+                                <div class="form-group col-6">
+                                    <label for="VerifyBy">@SharedLocalizer.GetLocalizedHtmlString("Verify_By") :</label>
+                                    <div><label type="text" class="form-control" readonly>@Model.VerifyBy</label></div>
+                                    <div><input type="hidden" name="VerifyBy" id="VerifyBy" value="@Model.VerifyBy"></div>
+                                </div> 
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-6">
+                                    <label for="Date_Verify">@SharedLocalizer.GetLocalizedHtmlString("Verify_Date") :</label>
+                                    <div>
+                                        @if (Model.Date_Verify != DateTime.Parse("01/01/0001 00:00:00"))
+                                        {
+                                            <label class="form-control" readonly>@Model.NewDate_Verify</label>
+                                        }
+                                        else
+                                        {
+                                            <label class="form-control" readonly></label>
+                                        }
+                                    </div>
+                                    <div><input type="hidden" name="Date_Verify" id="Date_Verify" value="@Model.Date_Verify"></div>
+                                </div>    
+                                <div class="form-group col-6">
+                                    <label for="Status">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
+                                    <div><label type="text" class='form-control @(Model.StatusDescr == "Approved" ? "text-success" : Model.StatusDescr == "Pending" ? "text-warning" : "text-danger")' readonly>@SharedLocalizer.GetLocalizedHtmlString(@Model.StatusDescr)</label></div>
+                                    <div><input type="hidden" name="StatusDescr" id="StatusDescr" value="@Model.StatusDescr"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-12">
+                                    <label for="Remark">@SharedLocalizer.GetLocalizedHtmlString("Remark") :</label>
+                                    <textarea type="text" class="form-control" name="Remark_Verify" id="Remark_Verify" value="@Model.Remark_Verify" required readonly rows="3" style="resize:none" tabindex="7">@Model.Remark_Verify</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card card-default">
+                            <div class="card-header">
+                                <h3 class="card-title">@SharedLocalizer.GetLocalizedHtmlString("Receipt_Details")</h3>
+                            </div>
+                            <div class="card-body">
+                                @if(@Model.UploadUrl.IndexOf("pdf") > 0)
+                                {
+                                    <div class="pdf-file">
+                                        <embed src="@ReceiptPath@Model.UploadUrl" width="700" height="750" type="application/pdf" allowfullscreen="" />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <img alt="image" class="img-fluid mb-2" src="@ReceiptPath@Model.UploadUrl" alt="Receipt">
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{ 
+    <script src="~/dist/depositDetail.bundle.js"></script>
+
+    <script>
+        function toggleDiv(Status) {
+            var inputElement = document.getElementById("Remark_Verify");
+            if (Status === '-') {
+                inputElement.readOnly = false;
+            } else {
+                inputElement.readOnly = true;
+            }
+        }
+        window.addEventListener("load", function () {
+            toggleDiv('@Model.Status');
+        });
+    </script>
+
+    <script>
+        const amount = parseFloat('@Model.Amount');
+        const rate = parseFloat('@Model.Rate');
+        const result = amount * rate;
+        document.getElementById('resultLabel').textContent = result.toFixed(4);
+    </script>
+
+    <script>
+        var localizedTitle = @Html.Raw(Json.Serialize(ViewBag.LocalizedTitle));
+        var localizedText = @Html.Raw(Json.Serialize(ViewBag.LocalizedText));
+        var localizedCancel = @Html.Raw(Json.Serialize(ViewBag.LocalizedCancel));
+        var localizedText2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText2));
+        var localizedTitle2 = @Html.Raw(Json.Serialize(ViewBag.LocalizedTitle2));
+        var localizedText3 = @Html.Raw(Json.Serialize(ViewBag.LocalizedText3));
+        var localizedTSubmit = @Html.Raw(Json.Serialize(ViewBag.LocalizedTSubmit));
+        var localizedTCancel = @Html.Raw(Json.Serialize(ViewBag.LocalizedTCancel));
+    </script>
+
+}
+

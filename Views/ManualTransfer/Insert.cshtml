@@ -1,0 +1,208 @@
+@model netcore6Project.Models.ManualTransferModel;
+@using netcore6Project.Resources;
+@inject LocService SharedLocalizer;
+@using netcore6Project.Config;
+
+@{
+    ViewData["Title"] = "Insert Manual Transfer";
+}
+
+@section Stylesheets
+{ 
+    <style>
+        .card-no-border {
+            border: none;
+            box-shadow: none;
+        }
+        .selectable-button.form-control{
+            cursor: pointer;
+        }
+        .selected.form-control {
+            background-color: #0d6efd; 
+            color: white;
+        }
+    </style>
+}  
+
+<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Manual_Transfer_Insert")'
+                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Transaction")", "url": "/ManualTransfer/Index", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Manual_Transfer")", "url": "/ManualTransfer/Index", "isActive": false},
+                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Insert")", "url": "", "isActive": true}]'>
+</bread-crumb>
+<form asp-action="Insert" method="POST" id="myForm" v-on:submit.prevent="onSubmit()">
+    <div class="card card-primary card-outline edit-member-page">
+        <div class="card-header">
+            <div class="col-12 text-right">
+                <a :href="'/ManualTransfer/Index/'"><button type="button" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a>
+                <button class="btn btn-success" type="submit" v-on:click="onSubmit"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="card card-info">
+                <div class="card-body">
+                    <div class="row">
+                        @* Left panel *@
+                        <div class="col-sm-12 col-md-6">
+                            <div class="row form-group">
+                                <label for="MemberId" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
+                                <div class="col-12 col-md-8">
+                                    <template>
+                                        <div>
+                                            <multiselect v-model="value"  :options="options" placeholder='@SharedLocalizer.GetLocalizedHtmlString("Multiselect_Text")' select-Label='@SharedLocalizer.GetLocalizedHtmlString("Select_Label")'
+                                                                            deselect-Label='@SharedLocalizer.GetLocalizedHtmlString("Deselect_Label")' selected-Label='@SharedLocalizer.GetLocalizedHtmlString("Selected_Label")'
+                                                                            :options-limit="30" :searchable="true" :loading="isLoading" :internal-search="false" 
+                                                                            :clear-on-select="false" label="name" track-by="memberId" id="MultiSelect" :loading="isLoading" v-on:search-change="searchChange">
+                                                <span slot="noResult">
+                                                    @SharedLocalizer.GetLocalizedHtmlString("No_Result")
+                                                </span>
+                                                <span slot="noOptions">
+                                                    @SharedLocalizer.GetLocalizedHtmlString("No_Option")
+                                                </span>
+                                            </multiselect>
+                                            <input type="hidden" id="HMemberId" value="@Model.MemberId">
+                                            <input type="hidden" id="MemberId" name="memberId" :value="value ? value.memberId : ''">
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="row form-group">
+                                <label for="Amount" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Amount") :</label>
+                                <div class="col-7 col-md-5">
+                                    <div>
+                                        <input type="number" class="form-control" name="Amount" id="Amount" value="@Model.Amount" required>
+                                    </div>
+                                </div>
+                                <div class="col-5 col-md-3">
+                                    <select asp-for="CurrencyId" class="form-control" >
+                                        @foreach(var item in Model.currencyModel)
+                                        {
+                                            <option value="@item.CurrencyId">@item.Name</option>
+                                        }
+                                    </select>
+                                    <input type="hidden" value="@Model.CurrencyId">
+                                </div>
+                            </div>
+                            <div class="row form-group">
+                                <div class="col-12 col-md-4"></div>
+                                <div class="col-12 col-md-4">
+                                    <button type="Button" id="TransferIn" class="selectable-button form-control" onclick="selectButton('TransferIn','selectedValue')" value="+">@SharedLocalizer.GetLocalizedHtmlString("Transfer_In")</button>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <button type="Button" id="TransferOut" class="selectable-button form-control" onclick="selectButton('TransferOut','selectedValue')" value="-">@SharedLocalizer.GetLocalizedHtmlString("Transfer_Out")</button>
+                                </div>
+                                <input type="hidden" id="selectedValue" name="TransferType" value="@Model.TransferType">
+                            </div>
+                            <div class="row form-group">
+                                <label for="Remark" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Remark") :</label>
+                                <div class="col-12 col-md-8">
+                                    <textarea type="text" name="Remark" id="Remark" class="form-control" maxlength="255" value="@Model.Remark" placeholder="" rows="3" style="resize:none" required></textarea>
+                                </div>
+                            </div> 
+                        </div>
+                        @* END left panel *@
+
+                        @* Right panel *@
+                        <div class="col-sm-12 col-md-6">
+                            <div class="row form-group">
+                                <label for="WalletBalance" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Total_Asset") :</label>
+                                <div class="col-7 col-md-5">
+                                    <div>
+                                        <input type="number" class="form-control" name="WalletBalance" id="WalletBalance" v-model="Model.TotalAsset" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-5 col-md-3">
+                                    <div>
+                                        <input type="text" class="form-control" name="Currency" id="Currency" v-model="Model.CurrencyName" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row form-group">
+                                <label for="CurrencyName" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("WalletBalance") :</label>
+                            </div>
+                            <div class="col-12">
+                                <template>
+                                    <currencytable :items="memberlist.memberbalanceModel" />
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>      
+            @* END Right Panel *@      
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h6>@SharedLocalizer.GetLocalizedHtmlString("Account_Details")</h6>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        @* Left panel *@
+                        <div class="col-sm-12 col-md-6">
+                            <div class="row form-group">
+                                <label for="MemberId" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Account_Name") :</label>
+                                <div class="col-12 col-md-8">
+                                    <div>
+                                        <input type="text" class="form-control" name="AccountName" id="AccountName" value="@Model.AccountName" readonly>
+                                    </div>
+                                    <input type="hidden" name="UserId" id="UserId" value="@Model.UserId">
+                                </div>
+                            </div>
+                            <div class="row form-group">
+                                <label for="WalletBalance" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("Total_Asset") :</label>
+                                <div class="col-7 col-md-5">
+                                    <div>
+                                        <input type="number" class="form-control" name="TotalAsset2" id="TotalAsset2" value="@Model.TotalAsset2" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-5 col-md-3">
+                                    <div>
+                                        <input type="text" class="form-control" name="Currency2" id="Currency2" value="@Model.CurrencyName2" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-12 col-md-6">
+                            <div class="row form-group">
+                                <label for="CurrencyName" class="col-12 col-md-4">@SharedLocalizer.GetLocalizedHtmlString("WalletBalance") :</label>
+                            </div>
+                            <div class="col-12">
+                                <template>
+                                    <currencytable :items="memberlist2.memberbalanceModel" nocurrency='@SharedLocalizer.GetLocalizedHtmlString("No_Currency")' />
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> 
+
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{ 
+    <script src="~/dist/manualTransferInsert.bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/he/he.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+    <script>
+        function selectButton(buttonId, hiddenInputId) {
+            const selectedButton = document.getElementById(buttonId);
+            const hiddenInput = document.getElementById(hiddenInputId);
+
+            const allButtons = document.querySelectorAll('.selectable-button');
+            allButtons.forEach(button => button.classList.remove('selected'));
+            selectedButton.classList.add('selected');
+        
+            hiddenInput.value = selectedButton.value;
+        }
+    </script>
+
+    <script>
+        var localizedTitle = @Html.Raw(Json.Serialize(ViewBag.LocalizedTitle));
+        var localizedText = @Html.Raw(Json.Serialize(ViewBag.LocalizedText));
+    </script>
+  
+}

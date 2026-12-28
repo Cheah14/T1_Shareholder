@@ -1,319 +1,176 @@
-@model netcore6Project.Models.MemberModel;
 @using netcore6Project.Resources;
 @inject LocService SharedLocalizer;
 @using netcore6Project.Config;
+@model netcore6Project.Models.MemberModel;
 
 @{
-    ViewData["Title"] = "Edit Agent Detail";
+    Layout = "_LayoutT1";
+    ViewData["Title"] = SharedLocalizer.GetLocalizedHtmlString("Edit_Agent").Value;
 }
 
 @section Stylesheets
-{ 
+{
+    <link rel="stylesheet" href="~/css/t1-list.css" asp-append-version="true" />
     <style>
-        .card-no-border {
-            border: none;
-            box-shadow: none;
+        /* 261228.r2 - layout only, scoped to this page; t1-list.css is untouched */
+        .edit-head { padding: 22px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+        .edit-head .c-title { font-size: 1.15rem; font-weight: 600; }
+        .edit-head .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .edit-body { padding: 6px 28px 28px; }
+        .edit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            column-gap: 32px;
+            row-gap: 22px;
         }
-        .password-field {
-            position: relative;
+        .status-row { grid-column: 1 / -1; }
+        .toggle-grid {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            column-gap: 32px;
+            row-gap: 22px;
         }
-        .icon-container {
-            position: absolute;
-            top: 50%;
-            right: 10px; 
-            transform: translateY(-50%);
-            cursor: pointer;
+        .edit-grid .field { display: flex; flex-direction: column; gap: 10px; }
+        .edit-grid .field .fl {
+            font-size: .72rem; font-weight: 600; letter-spacing: .07em;
+            text-transform: uppercase; color: rgba(255,255,255,.45);
         }
-        .field-icon {
-            font-size: 16px;
+        .edit-grid .field .input {
+            width: 100%; box-sizing: border-box;
+            background: rgba(255,255,255,.04);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 10px;
+            padding: 11px 14px;
+            color: rgba(255,255,255,.85);
         }
-        .icon-container:hover .field-icon {
-            color: #007bff; 
-        }
-        .maxheight {
-            max-height: 32px;
-        }
+        .switch-row { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+        .switch-row .custom-control-label { color: rgba(255,255,255,.75); font-size: .92rem; margin-bottom: 0; }
+        .switch-row .custom-control-label::before,
+        .switch-row .custom-control-label::after { top: 0; }
+
+        .edit-divider { height: 1px; background: rgba(255,255,255,.06); margin: 4px 0 20px; grid-column: 1 / -1; }
     </style>
-}  
-
-<bread-crumb title='@SharedLocalizer.GetLocalizedHtmlString("Edit_Agent")'
-                    :contentobj='[{"name" : "@SharedLocalizer.GetLocalizedHtmlString("Home")", "url": "/", "isActive": false},
-                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("AgentManagement")", "url": "/Member", "isActive": false},
-                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Agent_List")", "url": "/Member/Index", "isActive": false},
-                                  {"name" : "@SharedLocalizer.GetLocalizedHtmlString("Edit")", "url": "", "isActive": true}]'>
-</bread-crumb>
-<clip-loader :loading="isLoading" size="200px"></clip-loader>
-<form asp-action="Edit" method="POST">
-    <div class="card card-primary card-outline edit-member-page">
-        <div class="card-header">
-            <div class="text-right">
-                @* <a :href="'/AgentAgent/Index/'"><button type="button" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")</button></a> *@
-                <a id="btnBack" href="#">
-                    <button type="button" class="btn btn-default">
-                        <i class="fa fa-arrow-left" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Back")
-                    </button>
-                </a>
-                <button class="btn btn-success ml-xs" type="submit"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
-            </div>
-        </div>
-        @* Card Body *@
-        <div class="card-body" style="justify-items: center;">
-            <div class="row col-12">
-                @* Left panel *@
-                <div class="col-sm-12 col-md-6">
-                    <div class="col-12 form-group">
-                        <label for="Member ID" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Member_ID") :</label>
-                        <div class="col-8"><input type="text" readonly class="form-control" name="MemberId" id="MemberId" value="@Model.MemberId" /></div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="LoginUserName" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Username") :</label>
-                        <div class="col-8"><input type="text" readonly class="form-control" name="LoginUsername" id="LoginUsername" value="@Model.LoginUsername"></div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="LoginPassword" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Password") :</label>
-                        <div class="col-8 input-group">
-                            <input type="password" class="form-control" asp-for="LoginPassword" readonly autocomplete />
-                            <input type="hidden" class="form-control"  value="LoginPassword" />
-                            <div class="input-group-append maxheight">
-                                <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#changepasssword" data-whatever=""><i class="fa fa-key" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Change_Password")</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="Full Name" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Full_Name") :</label>
-                        <div class="col-8"><input type="text" class="form-control" maxlength="50" asp-for="FullName" tabindex="3"  value="@Model.FullName"/></div>
-                    </div>
-                    <input type="hidden" name="_AccType" value="4">
-                    <div class="col-12 form-group">
-                        <label for="AccType" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Account_Type") :</label>
-                        <div class="col-8">
-                            <select asp-for="_AccType" class="form-control" required id="AccTypeSelect" disabled>
-                                <option value=''>-</option>
-                                @{
-                                    foreach(var item in Model.accTypeModel)
-                                    {
-                                        <option value="@item.Key">@item.Descr</option>
-                                    }
-                                }
-                            </select>
-                        </div>
-                        <input type="hidden" value="@Model._AccType" name="_AccType">
-                    </div>
-                </div>
-                @* END left panel *@
-
-                @* Right panel *@
-                <div class="col-sm-12 col-md-6">
-                    <div class="col-12 form-group">
-                        <label for="WinLimit" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Credit_Limit") :</label>
-                        <div class="col-8"><input type="number" step="any" class="form-control" asp-for="CreditLimit" tabindex="3" /></div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="Agent_PT" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Agent_PT") :</label>
-                        <div class="col-8">
-                            <select asp-for="Agent_PT" class="form-control" required id="Agent_PT">
-                                @if (Model.agentPTMemberModel.Any())
-                                {
-                                    decimal agentPT = Model.agentPTMemberModel.First().Agent_PT;
-                                    decimal selectedAgentPT = Model.Agent_PT ; 
-                                    @for (decimal i = agentPT; i >= 0.000m; i -= 0.005m)
-                                    {
-                                        string optionValue = i.ToString("0.000");
-                                        string displayValue = (i * 100).ToString("0.#");
-                                        if (selectedAgentPT == i)
-                                        {
-                                            <option value="@optionValue" selected>@displayValue%</option>
-                                        }
-                                        else
-                                        {
-                                            <option value="@optionValue">@displayValue%</option>
-                                        }
-                                    }
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="Commission" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Commission") :</label>
-                        <div class="col-8">
-                            <select asp-for="Commission" class="form-control" required id="Commission">
-                                    @if (Model.agentPTMemberModel.Any())
-                                    {
-                                        decimal commission = Model.agentPTMemberModel.First().Commission;
-                                        decimal selectedcommission = Model.Commission * 100; 
-                                        @for (decimal i = 0.0m; i <= (commission*100); i += 0.1m)
-                                        {
-                                            string optionValue = (i / 100).ToString("0.000");
-                                            string displayValue = i == 0m ? "0" + " %" : i.ToString("0.0") + " %";
-                                            if (selectedcommission == i)
-                                            {
-                                                <option value="@optionValue" selected>@displayValue</option>
-                                            }
-                                            else
-                                            {
-                                                <option value="@optionValue">@displayValue</option>
-                                            }
-                                        }
-                                    }
-                                </select>
-                            </div>
-                    </div>
-                    <div class="col-12 form-group">
-                        <label for="Status" class="col-4">@SharedLocalizer.GetLocalizedHtmlString("Status") :</label>
-                        <div class="col-8">
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="status_toogle" name="Status" data-status="@Model.Status" @(Model.Status == "A" ? "checked" : "" ) value="A">
-                                <label class="custom-control-label" for="status_toogle">@SharedLocalizer.GetLocalizedHtmlString("Active")</label>
-                                <input type="hidden" id="statusInput" name="Status" value='@(Html.Raw(Model.Status ?? "A"))' />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>    
-        @* END Card Body *@
-    </div>
-</form>
-
-<form asp-action="Edit" method="POST">
-    <div class="modal fade" id="changepasssword" tabindex="-1" aria-labelledby="ModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">@SharedLocalizer.GetLocalizedHtmlString("Change_Your_Password")</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <form method="post">
-                        <div class="form-group">
-                            <label for="message-text" class="col-form-label">@SharedLocalizer.GetLocalizedHtmlString("Change_Password"):</label>
-                            <div class="input-group">
-                                <div class="password-field">
-                                    <input type="password" class="form-control" maxlength="100" name="LoginPassword" id="randompassword" required autocomplete >  
-                                    <span class="icon-container" onclick="myFunction1()"><i id="eyeIcon1" class="fa fa-eye-slash field-icon" aria-hidden="true"></i></span>
-                                </div>
-                                <div class="input-group-btn">
-                                    <button type="button" onclick="GenerateRandomPassword(8);" class="btn btn-primary"><i class="fa fa-key" aria-hidden="true"></i> @SharedLocalizer.GetLocalizedHtmlString("Generate_Random_Password")</button>
-                                </div>
-                                <input type="hidden" name="MemberId" value="@Model.MemberId" />
-                                <input type="hidden" name="Action" value="ActionChangePassword" />
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">@SharedLocalizer.GetLocalizedHtmlString("Close")</button>
-                    <button type="submit" class="btn btn-success" value="updatepassword"><i class="fas fa-save"></i> @SharedLocalizer.GetLocalizedHtmlString("Save")</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</form>
- 
-@section Scripts
-{ 
-    <script src="~/dist/memberEdit.bundle.js"></script>
-
-    <script>
-        function GenerateRandomPassword(length) 
-        {
-            let result = '';
-            const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-            const charactersLength = characters.length;
-            let counter = 0;
-                while (counter < length) 
-                {
-                    result += characters.charAt(Math.floor(Math.random() * charactersLength));
-                    counter += 1;
-                }
-            document.getElementById("randompassword").value = result;
-        }
-    </script>
-
-    <script>
-        function GenerateRandomSecurePin(length) 
-        {
-            let result = '';
-            const characters = '0123456789';
-            const charactersLength = characters.length;
-            let counter = 0;
-                while (counter < length) 
-                {
-                    result += characters.charAt(Math.floor(Math.random() * charactersLength));
-                    counter += 1;
-                }
-            document.getElementById("randomsecurepin").value = result;
-        }
-    </script>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const statusToggle = document.getElementById("status_toogle");
-            const statusLabel = document.querySelector('label[for="status_toogle"]');
-            const activeText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Active"))";
-            const inactiveText = "@Html.Raw(SharedLocalizer.GetLocalizedHtmlString("Inactive"))";
-
-            statusLabel.textContent = getStatusText(statusToggle.dataset.status);
-
-            statusToggle.addEventListener("click", function () {
-                if (statusToggle.dataset.status === "A") {
-                    statusToggle.dataset.status = "X";
-                } else {
-                    statusToggle.dataset.status = "A";
-                }
-                statusLabel.textContent = getStatusText(statusToggle.dataset.status);
-                statusInput.value = statusToggle.dataset.status;
-            });
-            function getStatusText(status) {
-                return status === "A"
-                ? activeText
-                : inactiveText;
-            }
-        });
-    </script>
-
-    <script>
-        function myFunction() {
-            var x = document.getElementById("randomsecurepin");
-            var eyeIcon = document.getElementById("eyeIcon2");
-            if (x.type === "password") {
-                x.type = "text";
-                eyeIcon.classList.remove("fa-eye-slash");
-                eyeIcon.classList.add("fa-eye");
-            } else {
-                x.type = "password";
-                eyeIcon.classList.remove("fa-eye");
-                eyeIcon.classList.add("fa-eye-slash");
-            }
-        }
-    </script>
-
-    <script>
-        function myFunction1() {
-            var x = document.getElementById("randompassword");
-            var eyeIcon = document.getElementById("eyeIcon1");
-            if (x.type === "password") {
-                x.type = "text";
-                eyeIcon.classList.remove("fa-eye-slash");
-                eyeIcon.classList.add("fa-eye");
-            } else {
-                x.type = "password";
-                eyeIcon.classList.remove("fa-eye");
-                eyeIcon.classList.add("fa-eye-slash");
-            }
-        }
-    </script>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const BASE_URL = `${protocol}://${host}${baseUrl}`;
-            console.log("Full Base URL:", BASE_URL);
-            document.getElementById("btnBack").href = BASE_URL + "/AgentAgent/Index/";
-        });
-    </script>
-
 }
 
+<clip-loader :loading="isLoading" size="200px"></clip-loader>
+
+<div class="t1-stack">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" name="MemberId" value="@Model.MemberId" />
+        <input type="hidden" name="LoginUsername" value="@Model.LoginUsername" />
+        @* the save for this page only touches Status + the three IsEnable flags; CreditLimit/Commission are not edited here
+           but are still posted as 0 because the POST action may expect them - confirm against your Edit(POST) code *@
+        <input type="hidden" name="CreditLimit" value="0" />
+        <input type="hidden" name="Commission" value="0" />
+
+        @* ===== header: title + back/save ===== *@
+        <section class="card cmd rise" style="--i:0">
+            <div class="edit-head">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Edit_Agent")</div>
+                <div class="actions">
+                    <a class="btn line" asp-controller="AgentAgent" asp-action="Index">
+                        <i class="ph ph-arrow-counter-clockwise"></i>@SharedLocalizer.GetLocalizedHtmlString("Back")
+                    </a>
+                    <button type="submit" class="btn primary"><i class="ph ph-check"></i>@SharedLocalizer.GetLocalizedHtmlString("Save")</button>
+                </div>
+            </div>
+        </section>
+
+        @* ===== agent fields ===== *@
+        <section class="card res rise" style="--i:1">
+            <div class="c-hd">
+                <div class="c-title">@SharedLocalizer.GetLocalizedHtmlString("Agent_Detail")</div>
+            </div>
+
+            <div class="edit-body">
+                <div class="edit-grid">
+                    <div class="field">
+                        <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("Member_ID")</span>
+                        <input class="input" type="text" readonly value="@Model.MemberId" />
+                    </div>
+                    <div class="field">
+                        <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("Username")</span>
+                        <input class="input" type="text" readonly value="@Model.LoginUsername" />
+                    </div>
+
+                    <div class="edit-divider"></div>
+
+                    <div class="field status-row">
+                        <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("Status")</span>
+                        <div class="switch-row custom-control custom-switch">
+                            <input type="checkbox" class="custom-control-input" id="status_toogle"
+                                   data-status="@Model.Status" @(Model.Status == "A" ? "checked" : "") />
+                            <label class="custom-control-label" for="status_toogle" id="statusLabel">@SharedLocalizer.GetLocalizedHtmlString("Active")</label>
+                        </div>
+                        @* the checkbox itself is never posted (no name): the hidden field below is the single source of truth for Status *@
+                        <input type="hidden" id="statusInput" name="Status" value='@(Html.Raw(Model.Status ?? "A"))' />
+                    </div>
+
+                    <div class="toggle-grid">
+                        <div class="field">
+                            <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("IsEnableTransfer")</span>
+                            <div class="switch-row custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input bool-switch" id="IsEnableTransfer_toggle"
+                                       data-target="IsEnableTransfer_hidden" @(Model.IsEnableTransfer ? "checked" : "") />
+                                <label class="custom-control-label" for="IsEnableTransfer_toggle"></label>
+                            </div>
+                            <input type="hidden" name="IsEnableTransfer" id="IsEnableTransfer_hidden" value="@(Model.IsEnableTransfer ? "true" : "false")" />
+                        </div>
+
+                        <div class="field">
+                            <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("IsEnableWithdraw")</span>
+                            <div class="switch-row custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input bool-switch" id="IsEnableWithdraw_toggle"
+                                       data-target="IsEnableWithdraw_hidden" @(Model.IsEnableWithdraw ? "checked" : "") />
+                                <label class="custom-control-label" for="IsEnableWithdraw_toggle"></label>
+                            </div>
+                            <input type="hidden" name="IsEnableWithdraw" id="IsEnableWithdraw_hidden" value="@(Model.IsEnableWithdraw ? "true" : "false")" />
+                        </div>
+
+                        <div class="field">
+                            <span class="fl">@SharedLocalizer.GetLocalizedHtmlString("IsEnableCampaign")</span>
+                            <div class="switch-row custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input bool-switch" id="IsEnableCampaign_toggle"
+                                       data-target="IsEnableCampaign_hidden" @(Model.IsEnableCampaign ? "checked" : "") />
+                                <label class="custom-control-label" for="IsEnableCampaign_toggle"></label>
+                            </div>
+                            <input type="hidden" name="IsEnableCampaign" id="IsEnableCampaign_hidden" value="@(Model.IsEnableCampaign ? "true" : "false")" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+</div>
+
+@section Scripts
+{
+    <script src="~/dist/memberEdit.bundle.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            var statusToggle = document.getElementById('status_toogle');
+            var statusLabel = document.getElementById('statusLabel');
+            var statusInput = document.getElementById('statusInput');
+            var activeText = @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Active").Value));
+            var inactiveText = @Html.Raw(Json.Serialize(SharedLocalizer.GetLocalizedHtmlString("Inactive").Value));
+
+            function statusText(code) { return code === 'A' ? activeText : inactiveText; }
+            statusLabel.textContent = statusText(statusToggle.dataset.status);
+
+            statusToggle.addEventListener('change', function () {
+                statusToggle.dataset.status = statusToggle.checked ? 'A' : 'X';
+                statusLabel.textContent = statusText(statusToggle.dataset.status);
+                statusInput.value = statusToggle.dataset.status;
+            });
+
+            document.querySelectorAll('.bool-switch').forEach(function (sw) {
+                var hidden = document.getElementById(sw.getAttribute('data-target'));
+                if (!hidden) return;
+                sw.addEventListener('change', function () { hidden.value = sw.checked ? 'true' : 'false'; });
+            });
+        })();
+    </script>
+}

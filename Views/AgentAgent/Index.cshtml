@@ -177,6 +177,11 @@
                                             aria-label="@SharedLocalizer.GetLocalizedHtmlString("Update_Agent").Value">
                                         <i class="ph ph-percent"></i>
                                     </button>
+                                    <a class="btn sm icon" asp-controller="AgentAgent" asp-action="Edit" asp-route-id="@agent.MemberId"
+                                        title="@SharedLocalizer.GetLocalizedHtmlString("Edit").Value"
+                                        aria-label="@SharedLocalizer.GetLocalizedHtmlString("Edit").Value">
+                                            <i class="ph ph-pencil-simple"></i>
+                                        </a>
                                 </td>
                                 <td>
                                     <div class="who">

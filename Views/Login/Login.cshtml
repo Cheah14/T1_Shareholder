@@ -1,4 +1,4 @@
-@* 261208.r1: login heading changed from X9 to T1. Nothing else changed. *@
+@* 261228.r2: the left panel now shows only the red "T1" wordmark; the heading/tagline text under it is removed. *@
 @using netcore6Project.Resources;
 @inject LocService SharedLocalizer;
 @{
@@ -32,25 +32,15 @@
     <div class="bg-[#1e212b] border border-gray-800 rounded-2xl shadow-2xl shadow-black/50 w-full max-w-[1000px] flex flex-col md:flex-row overflow-hidden relative">
         
         <div class="relative w-full md:w-5/12 h-[280px] md:h-auto bg-[#0f1117] overflow-hidden">
-        
-        <img 
-            src="/loginads.jpg" 
-            alt="Agent BO" 
-            class="absolute inset-0 w-full h-full object-cover opacity-100"
-        >
-        
-        <div class="absolute inset-0 bg-gradient-to-b from-[#0f1117]/60 via-transparent to-[#0f1117]/90"></div>
-        
-        
-        <div class="relative h-full flex flex-col justify-end p-8 md:py-12 text-white z-10">
-            
-            <div>
-            <h1 class="text-2xl md:text-4xl font-bold leading-snug mb-3 text-white">
-                @SharedLocalizer.GetLocalizedHtmlString("we_only_win")<br>@SharedLocalizer.GetLocalizedHtmlString("when_you_win")
-            </h1>
-            <p class="text-sm text-gray-400">@SharedLocalizer.GetLocalizedHtmlString("one_vision_one_victory")</p>
-            </div>
+
+        @* 261228.r1: the ad image is replaced by a plain "T1" wordmark in red; no external image file needed *@
+        <div class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0f1117] via-[#17090c] to-[#0f1117]">
+            <span class="text-[7rem] md:text-[9rem] font-black tracking-tight text-[#ff2d3d] select-none" style="text-shadow: 0 0 40px rgba(255,45,61,.45);">T1</span>
         </div>
+
+        <div class="absolute inset-0 bg-gradient-to-b from-[#0f1117]/60 via-transparent to-[#0f1117]/90"></div>
+
+
         </div>
 
         

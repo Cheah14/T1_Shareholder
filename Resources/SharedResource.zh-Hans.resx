@@ -5551,6 +5551,15 @@
   <data name="Pt_By_Game" xml:space="preserve">
     <value>各游戏当前占成</value>
   </data>
+  <data name="IsEnableTransfer" xml:space="preserve">
+    <value>启用转账</value>
+  </data>
+  <data name="IsEnableWithdraw" xml:space="preserve">
+    <value>启用提款</value>
+  </data>
+  <data name="IsEnableCampaign" xml:space="preserve">
+    <value>启用活动</value>
+  </data>
 
 
 </root>

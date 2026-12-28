@@ -5487,6 +5487,15 @@
   <data name="Pt_By_Game" xml:space="preserve">
     <value>Current by game</value>
   </data>
+  <data name="IsEnableTransfer" xml:space="preserve">
+    <value>Enable Transfer</value>
+  </data>
+  <data name="IsEnableWithdraw" xml:space="preserve">
+    <value>Enable Withdraw</value>
+  </data>
+  <data name="IsEnableCampaign" xml:space="preserve">
+    <value>Enable Campaign</value>
+  </data>
 
 
 

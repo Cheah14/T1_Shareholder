@@ -86,6 +86,9 @@ namespace netcore6Project.Models
         public string InvitationLink { get; set; }
         public List<GameCategoryModel> gameCategoryModel { get; set; }
         public MemberModel agentPTMemberModel2 { get; set; }
+        public bool IsEnableTransfer { get; set; }
+        public bool IsEnableWithdraw { get; set; }
+        public bool IsEnableCampaign { get; set; }
 
     }
 

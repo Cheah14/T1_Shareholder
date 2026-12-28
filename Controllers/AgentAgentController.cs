@@ -388,138 +388,138 @@ namespace netcore6Project.Controllers
         //     return true;
         // }
 
-        // [HttpGet]
-        // public IActionResult Edit(long id)
-        // {
-        //     base.Init();
-        //     var repoSetting = new RepoSetting();
-        //     var MemberModel = new MemberModel();
-        //     var repomember = new RepoMember();
-        //     MemberModel = new RepoAgent().GetAgent(id);
-        //     if (MemberModel == null)
-        //     {
-        //         base.AlertError(SharedLocalizer.GetLocalizedHtmlString("No_Record"));
-        //         return RedirectToAction("Index");
-        //     }
-        //     MemberModel.accTypeModel = new RepoAgent().GetAgentType().ToList();
-        //     MemberModel.settingModel = repoSetting.GetMemberSetting();
-        //     MemberModel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
+        [HttpGet]
+        public IActionResult Edit(long id)
+        {
+            base.Init();
+            var repoSetting = new RepoSetting();
+            var MemberModel = new MemberModel();
+            var repomember = new RepoMember();
+            MemberModel = new RepoAgent().GetAgent(id);
+            if (MemberModel == null)
+            {
+                base.AlertError(SharedLocalizer.GetLocalizedHtmlString("No_Record"));
+                return RedirectToAction("Index");
+            }
+            MemberModel.accTypeModel = new RepoAgent().GetAgentType().ToList();
+            MemberModel.settingModel = repoSetting.GetMemberSetting();
+            MemberModel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
             
-        //     return View(MemberModel);
-        // }
+            return View(MemberModel);
+        }
 
-        // [HttpPost]
-        // public IActionResult Edit([FromForm] MemberModel member)
-        // {
-        //     base.Init();
-        //     MemberModel membermodel = new MemberModel();
-        //     var Repo = new RepoMember();
-        //     var repoSetting = new RepoSetting();
-        //     var repomember = new RepoMember();
-        //     string error = string.Empty;
+        [HttpPost]
+        public IActionResult Edit([FromForm] MemberModel member)
+        {
+            base.Init();
+            MemberModel membermodel = new MemberModel();
+            var Repo = new RepoMember();
+            var repoSetting = new RepoSetting();
+            var repomember = new RepoMember();
+            string error = string.Empty;
 
-        //     if (member.Action == "ActionChangePassword")
-        //     {
-        //         long ID = Repo.UpdateMemberPassword(member.MemberId, member.LoginPassword, base.PROFILE.ID);
-        //         if (ID != Config.Define.Database.ERROR_ID)
-        //         {
-        //             base.AlertSuccess(@SharedLocalizer.GetLocalizedHtmlString("db_Update_Success"));
-        //             return RedirectToAction("Edit", "Agent");
-        //         }
-        //         base.AlertError(@SharedLocalizer.GetLocalizedHtmlString(Repo.GetErrorMessage));
-        //         return RedirectToAction("Edit", "Agent");
-        //     }
+            if (member.Action == "ActionChangePassword")
+            {
+                long ID = Repo.UpdateMemberPassword(member.MemberId, member.LoginPassword, base.PROFILE.ID);
+                if (ID != Config.Define.Database.ERROR_ID)
+                {
+                    base.AlertSuccess(@SharedLocalizer.GetLocalizedHtmlString("db_Update_Success"));
+                    return RedirectToAction("Edit", "Agent");
+                }
+                base.AlertError(@SharedLocalizer.GetLocalizedHtmlString(Repo.GetErrorMessage));
+                return RedirectToAction("Edit", "Agent");
+            }
            
-        //     if (DoValidateEdit(ref error, member))
-        //     {
-        //         if (DoSaveEdit(ref error, member))
-        //         {
-        //             base.AlertSuccess(@SharedLocalizer.GetLocalizedHtmlString("db_Update_Success"));
-        //             return RedirectToAction("Edit", new { id = member.MemberId });
-        //         }
-        //         else
-        //         {
-        //             String Message = error;
-        //             base.AlertError(Message);
-        //             membermodel.MemberId = member.MemberId;
-        //             membermodel.LoginUsername = member.LoginUsername;
-        //             membermodel.FullName = member.FullName;
-        //             membermodel.CreditLimit = member.CreditLimit;
-        //             membermodel.Commission = member.Commission;
-        //             membermodel.Agent_PT = member.Agent_PT;
-        //             membermodel.Status = member.Status;
-        //             membermodel.accTypeModel = new RepoAgent().GetAgentType().ToList();
-        //             membermodel.settingModel = repoSetting.GetMemberSetting();
-        //             membermodel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
+            if (DoValidateEdit(ref error, member))
+            {
+                if (DoSaveEdit(ref error, member))
+                {
+                    base.AlertSuccess(@SharedLocalizer.GetLocalizedHtmlString("db_Update_Success"));
+                    return RedirectToAction("Edit", new { id = member.MemberId });
+                }
+                else
+                {
+                    String Message = error;
+                    base.AlertError(Message);
+                    membermodel.MemberId = member.MemberId;
+                    membermodel.LoginUsername = member.LoginUsername;
+                    membermodel.FullName = member.FullName;
+                    membermodel.CreditLimit = member.CreditLimit;
+                    membermodel.Commission = member.Commission;
+                    membermodel.Agent_PT = member.Agent_PT;
+                    membermodel.Status = member.Status;
+                    membermodel.accTypeModel = new RepoAgent().GetAgentType().ToList();
+                    membermodel.settingModel = repoSetting.GetMemberSetting();
+                    membermodel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
 
-        //             return View(membermodel);
-        //         }
-        //     }
-        //     else
-        //     {
-        //         String Message = error;
-        //         base.AlertError(Message);
-        //         membermodel.MemberId = member.MemberId;
-        //         membermodel.LoginUsername = member.LoginUsername;
-        //         membermodel.FullName = member.FullName;
-        //         membermodel.CreditLimit = member.CreditLimit;
-        //         membermodel.Commission = member.Commission;
-        //         membermodel.Agent_PT = member.Agent_PT;
-        //         membermodel.Status = member.Status;
-        //         membermodel.accTypeModel = new RepoAgent().GetAgentType().ToList();
-        //         membermodel.settingModel = repoSetting.GetMemberSetting();
-        //         membermodel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
+                    return View(membermodel);
+                }
+            }
+            else
+            {
+                String Message = error;
+                base.AlertError(Message);
+                membermodel.MemberId = member.MemberId;
+                membermodel.LoginUsername = member.LoginUsername;
+                membermodel.FullName = member.FullName;
+                membermodel.CreditLimit = member.CreditLimit;
+                membermodel.Commission = member.Commission;
+                membermodel.Agent_PT = member.Agent_PT;
+                membermodel.Status = member.Status;
+                membermodel.accTypeModel = new RepoAgent().GetAgentType().ToList();
+                membermodel.settingModel = repoSetting.GetMemberSetting();
+                membermodel.agentPTMemberModel = repomember.GetSelfAgenPt(base.PROFILE.MemberId);
 
-        //         return View(membermodel);
-        //     }
+                return View(membermodel);
+            }
             
-        // }
+        }
 
-        // private bool DoValidateEdit(ref string error, MemberModel member)
-        // {
-        //     MemberModel membermodel = new MemberModel();
-        //     var Repo = new RepoMember();
+        private bool DoValidateEdit(ref string error, MemberModel member)
+        {
+            MemberModel membermodel = new MemberModel();
+            var Repo = new RepoMember();
 
-        //     decimal creditLimit = member.CreditLimit;
-        //     if (creditLimit < 0)
-        //     {
-        //         error = SharedLocalizer.GetLocalizedHtmlString("dberror_CreditLimit_LessthanZero");
-        //         return false;
-        //     }
-        //     decimal commission = member.Commission;
-        //     if (commission < 0)
-        //     {
-        //         error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Commission_LessthanZero");
-        //         return false;
-        //     }
-        //     if (commission > 1)
-        //     {
-        //         error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Commission_MorethanOne");
-        //         return false;
-        //     }
-        //     string status = member.Status;
-        //     if (string.IsNullOrEmpty(status))
-        //     {
-        //         error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Status_IsNullorEmpty");
-        //         return false;
-        //     }
-        //     return true;
-        // }
-        // private Boolean DoSaveEdit(ref String error,MemberModel member)
-        // {
-        //     MemberModel membermodel = new MemberModel();
-        //     var Repo = new RepoMember();
-        //     member.FullName = (member.FullName ?? "");
+            // decimal creditLimit = member.CreditLimit;
+            // if (creditLimit < 0)
+            // {
+            //     error = SharedLocalizer.GetLocalizedHtmlString("dberror_CreditLimit_LessthanZero");
+            //     return false;
+            // }
+            // decimal commission = member.Commission;
+            // if (commission < 0)
+            // {
+            //     error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Commission_LessthanZero");
+            //     return false;
+            // }
+            // if (commission > 1)
+            // {
+            //     error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Commission_MorethanOne");
+            //     return false;
+            // }
+            string status = member.Status;
+            if (string.IsNullOrEmpty(status))
+            {
+                error =@SharedLocalizer.GetLocalizedHtmlString("dberror_Status_IsNullorEmpty");
+                return false;
+            }
+            return true;
+        }
+        private Boolean DoSaveEdit(ref String error,MemberModel member)
+        {
+            MemberModel membermodel = new MemberModel();
+            var Repo = new RepoMember();
+            member.FullName = (member.FullName ?? "");
 
-        //     long Id = Repo.UpdateAgentDetail(member.MemberId, member.FullName, member.Commission, member.CreditLimit, member.Agent_PT, member.Status, base.PROFILE.ID );
-        //     if (Id == Config.Define.Database.ERROR_ID)
-        //     {   
-        //         error =@SharedLocalizer.GetLocalizedHtmlString(Repo.GetErrorMessage);
-        //         return false;
-        //     }        
+            long Id = Repo.UpdateMemberDetailNew(member.MemberId, member.Status, member.IsEnableTransfer, member.IsEnableWithdraw, member.IsEnableCampaign, base.PROFILE.ID );
+            if (Id == Config.Define.Database.ERROR_ID)
+            {   
+                error =@SharedLocalizer.GetLocalizedHtmlString(Repo.GetErrorMessage);
+                return false;
+            }        
 
-        //     return true;
-        // }
+            return true;
+        }
 
         public static int MapDownlineAccType(int acc_type)
         {

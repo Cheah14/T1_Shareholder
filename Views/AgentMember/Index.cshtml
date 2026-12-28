@@ -129,6 +129,11 @@
                                             aria-label="@SharedLocalizer.GetLocalizedHtmlString("Add_Agent").Value">
                                         <i class="ph ph-user-plus"></i>
                                     </button>
+                                    <a class="btn sm icon" asp-controller="AgentMember" asp-action="Edit" asp-route-id="@agent.MemberId"
+                                        title="@SharedLocalizer.GetLocalizedHtmlString("Edit").Value"
+                                        aria-label="@SharedLocalizer.GetLocalizedHtmlString("Edit").Value">
+                                            <i class="ph ph-pencil-simple"></i>
+                                        </a>
                                 </td>
                                 <td><span class="pill">@agent.AccTypeDescr</span></td>
                                 <td>
